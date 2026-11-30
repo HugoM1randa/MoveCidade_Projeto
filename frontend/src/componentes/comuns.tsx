@@ -35,7 +35,7 @@ export function EtiquetaFonte({ fonte, horario }: { fonte: Fonte; horario?: stri
   if (fonte === 'ao_vivo') {
     return (
       <span className="etiqueta ao-vivo">
-        <Radio aria-hidden="true" size={16} /> ao vivo
+        <Radio aria-hidden="true" size={16} /> em tempo real
       </span>
     );
   }
@@ -53,18 +53,28 @@ export function EtiquetaFonte({ fonte, horario }: { fonte: Fonte; horario?: stri
   );
 }
 
-export function EtiquetaLotacao({ lotacao, pct }: { lotacao: Lotacao | null; pct?: number }) {
+export function EtiquetaLotacao({ lotacao, pct, passageiros, capacidade }: {
+  lotacao: Lotacao | null; pct?: number; passageiros?: number | null; capacidade?: number | null;
+}) {
   if (!lotacao) return null;
   const nivel = { baixa: 1, media: 2, alta: 3 }[lotacao];
+  const temContagem = passageiros !== null && passageiros !== undefined
+    && capacidade !== null && capacidade !== undefined;
   return (
-    <span className={`etiqueta lotacao lotacao-${lotacao}`}>
+    <span className={`etiqueta lotacao lotacao-${lotacao}${temContagem ? ' com-contagem' : ''}`}>
       <span className="barras" aria-hidden="true">
         {[1, 2, 3].map((i) => (
           <span key={i} className={i <= nivel ? 'cheia' : ''} />
         ))}
       </span>
       <Users aria-hidden="true" size={16} />
-      {textoLotacao(lotacao)}
+      {temContagem ? (
+        <>
+          <strong className="lotacao-passageiros">{passageiros}</strong>
+          <span>de {capacidade} passageiros</span>
+          <span className="sr-only">, {textoLotacao(lotacao)}, estimativa simulada</span>
+        </>
+      ) : textoLotacao(lotacao)}
       {pct !== undefined && <span className="sr-only">, {pct}% ocupado</span>}
     </span>
   );

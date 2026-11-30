@@ -46,6 +46,8 @@ export interface PrevisaoLinha {
   eta_s: number | null;
   eta_seguinte_s: number | null;
   lotacao: Lotacao | null;
+  passageiros: number | null;
+  capacidade: number | null;
   acessivel: boolean | null;
   veiculo_id: string | null;
   horario: string | null;
@@ -74,6 +76,8 @@ export interface VeiculoMapa {
   ao_vivo: boolean;
   acessivel: boolean;
   lotacao: Lotacao | null;
+  passageiros: number | null;
+  capacidade: number | null;
   no_ponto: boolean;
   proximo_ponto: string | null;
   proximo_ponto_id: string | null;
@@ -87,6 +91,8 @@ export interface ProximoVeiculo {
   acessivel: boolean;
   lotacao: Lotacao;
   ocupacao_pct: number;
+  passageiros: number;
+  capacidade: number;
   proximo_ponto: string;
   no_ponto: boolean;
 }

@@ -138,7 +138,7 @@ function AbaProximos({ dados }: { dados: Detalhe }) {
               <span style={{ width: `${Math.min(100, v.ocupacao_pct)}%` }} className={`medidor-${v.lotacao}`} />
             </div>
             <div className="chegada-info">
-              <EtiquetaLotacao lotacao={v.lotacao} pct={v.ocupacao_pct} />
+              <EtiquetaLotacao lotacao={v.lotacao} pct={v.ocupacao_pct} passageiros={v.passageiros} capacidade={v.capacidade} />
               <EtiquetaAcessivel acessivel={v.acessivel} />
               <span className="etiqueta">próximo ponto: {v.proximo_ponto}</span>
             </div>
@@ -204,7 +204,7 @@ function AbaHorarios({ dados }: { dados: Detalhe }) {
           <p className="nota">Fonte: {q.fonte}, quadro de {q.referencia}. Horários podem mudar; confirme com a operadora.</p>
         </section>
       ) : (
-        <p className="nota">Uma partida a cada {dados.intervalo_min} min, das 05h à meia-noite. Os horários ao vivo aparecem na aba Próximos.</p>
+        <p className="nota">Uma partida a cada {dados.intervalo_min} min, das 05h à meia-noite. Os horários em tempo real aparecem na aba Próximos.</p>
       )}
     </>
   );

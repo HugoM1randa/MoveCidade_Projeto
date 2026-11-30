@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCatalogo } from '../estado/Catalogo';
 import type { Linha } from '../tipos';
@@ -11,7 +11,15 @@ export function LinhasDeMatao() {
   if (!grupos.size) return null;
   return (
     <section aria-labelledby="titulo-linhas" className="secao linhas-matao">
-      <h2 id="titulo-linhas">Linhas de Matão</h2>
+      <div className="linhas-matao-cabecalho">
+        <div>
+          <p className="inicio-secao-legenda">Azul · Verde · Vermelha</p>
+          <h2 id="titulo-linhas">Linhas de Matão</h2>
+        </div>
+        <Link to="/linhas" className="linhas-matao-ver-todas">
+          Ver todas <ArrowRight aria-hidden="true" size={17} />
+        </Link>
+      </div>
       <ul className="grade-linhas">
         {[...grupos.values()].map((itinerarios) => {
           const base = itinerarios[0];

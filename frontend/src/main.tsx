@@ -11,6 +11,7 @@ import { DetalheLinha } from './passageiro/DetalheLinha';
 import { Historico } from './passageiro/Historico';
 import { Inicio } from './passageiro/Inicio';
 import { LayoutPassageiro } from './passageiro/Layout';
+import { Linhas } from './passageiro/Linhas';
 import { MapaAoVivo } from './passageiro/MapaAoVivo';
 import { NaoEncontrada } from './passageiro/NaoEncontrada';
 import './estilos.css';
@@ -32,6 +33,7 @@ const roteador = createBrowserRouter([
     element: <LayoutPassageiro />,
     children: [
       { index: true, element: <Inicio /> },
+      { path: 'linhas', element: <Linhas /> },
       { path: 'mapa', element: <MapaAoVivo /> },
       { path: 'busca', element: <Busca /> },
       { path: 'linha/:id', element: <DetalheLinha /> },

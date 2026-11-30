@@ -98,7 +98,7 @@ export function Busca() {
                       )}
                       {l.previsao && (
                         <span className="chegada-info">
-                          <EtiquetaLotacao lotacao={l.previsao.lotacao} />
+                          <EtiquetaLotacao lotacao={l.previsao.lotacao} passageiros={l.previsao.passageiros} capacidade={l.previsao.capacidade} />
                           <EtiquetaAcessivel acessivel={l.previsao.acessivel} />
                         </span>
                       )}

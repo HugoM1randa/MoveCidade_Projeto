@@ -1,5 +1,5 @@
 import type L from 'leaflet';
-import { Crosshair, LocateFixed, LocateOff, MapPin, Search } from 'lucide-react';
+import { ArrowRight, BusFront, Crosshair, LocateFixed, LocateOff, MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { query } from '../api';
@@ -28,6 +28,8 @@ export function Inicio() {
   const [consulta, setConsulta] = useState<Posicao>(pino);
   const [termo, setTermo] = useState('');
   const [tipo, setTipo] = useState<TipoBusca>('linhas');
+  const [filtroLinhasAberto, setFiltroLinhasAberto] = useState(false);
+  const [linhasSelecionadas, setLinhasSelecionadas] = useState<string[] | null>(null);
   const anunciarProxima = useRef(false);
   const estadosAnteriores = useRef(new Map<string, string>());
   const gps = useLocalizacaoReal((p) => {
@@ -49,10 +51,16 @@ export function Inicio() {
 
   const proximos = dados?.pontos ?? [];
   const destacados = useMemo(() => proximos.map((p) => p.id), [proximos.map((p) => p.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const linhaMaisProxima = proximos[0]?.linhas[0]?.linha_id ?? null;
+  const linhasVisiveis = useMemo(
+    () => new Set(linhasSelecionadas ?? (linhaMaisProxima ? [linhaMaisProxima] : [])),
+    [linhasSelecionadas, linhaMaisProxima],
+  );
+  const pontosMapa = useMemo(() => pontos.filter((p) => destacados.includes(p.id)), [pontos, destacados]);
 
-  useCamadaRotas(mapa, linhas, { fraco: true });
-  useCamadaPontos(mapa, pontos, { destacados, interativo: false, aoSelecionar: (p) => focarCartao(p.id) });
-  useCamadaOnibus(mapa, (frota?.veiculos ?? []).filter((v) => !filtros.somenteAcessiveis || v.acessivel));
+  useCamadaRotas(mapa, linhas, { visiveis: linhasVisiveis, fraco: true });
+  useCamadaPontos(mapa, pontosMapa, { destacados, interativo: false, aoSelecionar: (p) => focarCartao(p.id) });
+  useCamadaOnibus(mapa, (frota?.veiculos ?? []).filter((v) => !filtros.somenteAcessiveis || v.acessivel), { visiveis: linhasVisiveis });
   const dadosRef = useRef(dados);
   dadosRef.current = dados;
   usePino(mapa, pino, (p) => {
@@ -111,19 +119,46 @@ export function Inicio() {
     navegar(`/busca${query({ q: termo.trim(), tipo })}`);
   }
 
+  function alternarLinhaMapa(id: string) {
+    setLinhasSelecionadas((atuais) => {
+      const novas = new Set(atuais ?? (linhaMaisProxima ? [linhaMaisProxima] : []));
+      if (novas.has(id)) novas.delete(id);
+      else novas.add(id);
+      return [...novas];
+    });
+  }
+
   const filtrosAtivos = filtros.somenteAcessiveis ? ['somente ônibus acessíveis'] : [];
+
+  const avisoGps = `${MENSAGENS_GPS[gps.estado]}${gps.estado === 'ativo' && gps.precisaoM !== null ? ` Precisão de cerca de ${gps.precisaoM} m.` : ''}`;
 
   return (
     <div className="pagina inicio">
       <div className="inicio-cabecalho">
-        <h1 ref={titulo} tabIndex={-1}>Para onde você vai em Matão?</h1>
-        <form role="search" className="busca" onSubmit={buscar} aria-label="Buscar linha, ponto ou trajeto">
+        <div className="inicio-boas-vindas">
+          <div className="inicio-selo"><BusFront aria-hidden="true" size={18} /> Mobilidade urbana · Matão, SP</div>
+          <h1 ref={titulo} tabIndex={-1}>Para onde você vai em <span className="cidade">Matão</span>?</h1>
+          <p className="inicio-descricao">Encontre seu caminho com informações de linhas, pontos próximos e previsões de chegada.</p>
+          <div className="inicio-acoes">
+            <Link to="/linhas" className="inicio-explorar">Explorar linhas <ArrowRight aria-hidden="true" size={18} /></Link>
+            <span className="inicio-quantidade">{linhas.length} itinerários disponíveis</span>
+          </div>
+        </div>
+        <form role="search" className="busca busca-inicio" onSubmit={buscar} aria-label="Buscar linha, ponto ou trajeto">
+          <div className="inicio-busca-cabecalho">
+            <span className="inicio-busca-icone"><Search aria-hidden="true" size={20} /></span>
+            <div>
+              <h2>Planeje sua viagem</h2>
+              <p>Busque por linha, ponto ou destino.</p>
+            </div>
+          </div>
           <label htmlFor="campo-busca" className="sr-only">Linha, ponto ou trajeto</label>
           <div className="campo-com-icone">
             <Search aria-hidden="true" size={20} />
-            <input id="campo-busca" type="search" placeholder="Linha, ponto ou trajeto" value={termo}
+            <input id="campo-busca" type="search" placeholder="Ex.: Azul, Centro ou São José" value={termo}
               onChange={(e) => setTermo(e.target.value)} autoComplete="off" enterKeyHint="search" />
           </div>
+          <button type="submit" className="botao primario">Buscar</button>
           <fieldset className="filtro-busca">
             <legend className="sr-only">Buscar por</legend>
             {(['linhas', 'pontos', 'trajetos'] as TipoBusca[]).map((t) => (
@@ -133,42 +168,19 @@ export function Inicio() {
               </label>
             ))}
           </fieldset>
-          <button type="submit" className="botao primario">Buscar</button>
         </form>
       </div>
 
-      <LinhasDeMatao />
-
       <div className="inicio-grade">
-        <section className="bloco-mapa" aria-labelledby="titulo-local">
-          <h2 id="titulo-local" className="sr-only">Sua localização no mapa</h2>
-          <div className="mapa-moldura">
-            <MapaBase rotulo={gps.estado === 'ativo' ? 'Mapa de Matão com sua localização em tempo real, os pontos próximos e os ônibus' : 'Mapa de Matão com o pino de localização, os pontos próximos e os ônibus'} className="mapa-compacto" aoPronto={setMapa} zoom={15} centro={[pino.lat, pino.lon]} />
-            <span className={`selo-simulado${gps.estado === 'ativo' ? ' ao-vivo' : ''}`}>
-              {gps.estado === 'ativo' ? <LocateFixed aria-hidden="true" size={16} /> : <MapPin aria-hidden="true" size={16} />}
-              {gps.estado === 'ativo' ? 'Sua localização em tempo real' : 'Localização escolhida no mapa'}
-            </span>
-          </div>
-          <button type="button" className={`botao ${gpsAtivo ? 'secundario' : 'primario'} largo`}
-            aria-pressed={gpsAtivo} onClick={gpsAtivo ? gps.desligar : gps.ligar}>
-            {gpsAtivo ? <LocateOff aria-hidden="true" size={20} /> : <LocateFixed aria-hidden="true" size={20} />}
-            {gpsAtivo ? 'Parar de usar minha localização' : 'Usar minha localização'}
-          </button>
-          <p className={`ajuda-mapa${gps.estado === 'negado' || gps.estado === 'indisponivel' || gps.estado === 'fora' ? ' aviso-gps' : ''}`} role="status">
-            {MENSAGENS_GPS[gps.estado]}
-            {gps.estado === 'ativo' && gps.precisaoM !== null ? ` Precisão de cerca de ${gps.precisaoM} m.` : ''}
-          </p>
-          <p className="ajuda-mapa" id="ajuda-pino">
-            Sem GPS? Toque no mapa ou arraste o pino. Pelo teclado: Tab até o pino e use as setas (Shift anda 100 m). Sua posição não é gravada.
-          </p>
-          <button type="button" className="botao secundario" onClick={pinoNoCentro}>
-            <Crosshair aria-hidden="true" size={20} /> Colocar pino no centro do mapa
-          </button>
-        </section>
-
         <div className="coluna-listas">
           <section aria-labelledby="titulo-perto" className="secao">
-            <h2 id="titulo-perto">Pontos perto de você</h2>
+            <div className="inicio-secao-cabecalho">
+              <div>
+                <p className="inicio-secao-legenda">Para sua próxima viagem</p>
+                <h2 id="titulo-perto">Pontos perto de você</h2>
+              </div>
+              <span className="inicio-atualizacao"><span aria-hidden="true" /> Atualização automática</span>
+            </div>
             {filtrosAtivos.length > 0 && (
               <p className="filtros-ativos">
                 Filtros ligados: {filtrosAtivos.join(', ')}. <Link to="/acessibilidade">Mudar</Link>
@@ -189,12 +201,75 @@ export function Inicio() {
                     </li>
                   ))}
                 </ol>
+                <p className="nota nota-previsoes">Previsões estimadas e sujeitas a variação.</p>
               </>
             )}
           </section>
 
+          <LinhasDeMatao />
           <Favoritos linhasFav={favoritos.linhas} pontosFav={favoritos.pontos} pino={consulta} />
         </div>
+
+        <section className="bloco-mapa" aria-labelledby="titulo-local">
+          <div className="mapa-cabecalho">
+            <div>
+              <p className="inicio-secao-legenda">Explore ao redor</p>
+              <h2 id="titulo-local"><MapPin aria-hidden="true" size={19} /> Sua localização</h2>
+            </div>
+            <button type="button" className="botao secundario inicio-filtro-toggle"
+              aria-expanded={filtroLinhasAberto} aria-controls="filtro-linhas-inicio"
+              onClick={() => setFiltroLinhasAberto((aberto) => !aberto)}>
+              <SlidersHorizontal aria-hidden="true" size={18} />
+              Filtrar linhas
+              <span>{linhasVisiveis.size}/{linhas.length}</span>
+            </button>
+          </div>
+          {filtroLinhasAberto && (
+            <fieldset id="filtro-linhas-inicio" className="inicio-filtro-linhas">
+              <legend>Linhas visíveis no mapa</legend>
+              <div className="inicio-filtro-acoes">
+                <button type="button" onClick={() => setLinhasSelecionadas(linhaMaisProxima ? [linhaMaisProxima] : [])}
+                  disabled={!linhaMaisProxima}>Só a mais próxima</button>
+                <button type="button" onClick={() => setLinhasSelecionadas(linhas.map((l) => l.id))}>Todas</button>
+                <button type="button" onClick={() => setLinhasSelecionadas([])}>Limpar</button>
+              </div>
+              <div className="inicio-filtro-opcoes">
+                {linhas.map((l) => (
+                  <label key={l.id} className="inicio-filtro-opcao">
+                    <input type="checkbox" checked={linhasVisiveis.has(l.id)} onChange={() => alternarLinhaMapa(l.id)} />
+                    <BadgeLinha numero={l.numero} cor={l.cor} corNome={l.cor_nome} nome={l.nome} />
+                    <span>{trajetoCurto(l.nome)}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <div className="mapa-moldura">
+            <MapaBase rotulo="Mapa de Matão com linhas selecionadas e pontos próximos da sua localização" className="mapa-compacto" aoPronto={setMapa} zoom={15} centro={[pino.lat, pino.lon]} />
+            <span className={`selo-simulado${gps.estado === 'ativo' ? ' ao-vivo' : ''}`}>
+              {gps.estado === 'ativo' ? <LocateFixed aria-hidden="true" size={16} /> : <MapPin aria-hidden="true" size={16} />}
+              {gps.estado === 'ativo' ? 'Sua localização em tempo real' : 'Localização escolhida no mapa'}
+            </span>
+          </div>
+          <div className="mapa-acoes">
+            <button type="button" className={`botao ${gpsAtivo ? 'secundario' : 'primario'} largo`}
+              aria-pressed={gpsAtivo} onClick={gpsAtivo ? gps.desligar : gps.ligar}>
+              {gpsAtivo ? <LocateOff aria-hidden="true" size={20} /> : <LocateFixed aria-hidden="true" size={20} />}
+              {gpsAtivo ? 'Parar de usar minha localização' : 'Usar minha localização'}
+            </button>
+            <button type="button" className="botao secundario" onClick={pinoNoCentro}>
+              <Crosshair aria-hidden="true" size={20} /> Colocar pino no centro do mapa
+            </button>
+          </div>
+          {avisoGps && (
+            <p className={`ajuda-mapa${gps.estado === 'negado' || gps.estado === 'indisponivel' || gps.estado === 'fora' ? ' aviso-gps' : ''}`} role="status">
+              {avisoGps}
+            </p>
+          )}
+          <p className="ajuda-mapa" id="ajuda-pino">
+            Sem GPS? Toque no mapa ou arraste o pino. Pelo teclado: Tab até o pino e use as setas (Shift anda 100 m). Sua posição não é gravada.
+          </p>
+        </section>
       </div>
     </div>
   );
