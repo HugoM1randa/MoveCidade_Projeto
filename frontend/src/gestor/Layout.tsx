@@ -47,7 +47,7 @@ export function LayoutGestor() {
     <div className="app-gestor">
       <a className="pular" href="#conteudo">Pular para o conteúdo</a>
       <header className="topo-gestor">
-        <p className="marca"><img src="/icone.svg" alt="" width={28} height={28} /> MoveCidade <span className="sub">· painel do gestor</span></p>
+        <p className="marca"><img className="logo" src="/logotipo.jpeg" alt="" width={120} height={48} /> <span className="sub">painel do gestor</span></p>
         <p className="status-frota" aria-live="off">
           <span className="ponto-vivo" aria-hidden="true" />
           {painel ? `${painel.veiculos_ativos} de ${painel.veiculos_cadastrados} veículos ativos · turno da ${painel.turno}` : 'Carregando…'}

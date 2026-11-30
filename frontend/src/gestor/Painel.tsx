@@ -42,6 +42,7 @@ export function PainelGestor() {
   const veiculosMapa: VeiculoMapa[] = (painel?.frota ?? []).filter((v) => v.lat !== null).map((v) => ({
     id: v.id, linha_id: v.linha_id, numero: v.numero, cor: v.cor, cor_nome: linhas.find((l) => l.id === v.linha_id)?.cor_nome ?? '',
     lat: v.lat!, lon: v.lon!, ao_vivo: v.ao_vivo, acessivel: v.acessivel, lotacao: v.lotacao, no_ponto: false,
+    passageiros: null, capacidade: null,
     proximo_ponto: v.proximo_ponto, proximo_ponto_id: null, ponto_atual_id: null, eta_proximo_s: null,
   }));
   useCamadaRotas(mapa, linhas, { fraco: true });

@@ -1,3 +1,4 @@
+import { BusFront, Footprints, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AcessibilidadePonto, BadgeLinha, BotaoFavorito, EtiquetaAcessivel, EtiquetaFonte, EtiquetaLotacao, TempoGrande } from '../componentes/comuns';
 import { usePreferencias } from '../estado/Preferencias';
@@ -8,22 +9,22 @@ export function LinhaChegada({ l, pontoId }: { l: PrevisaoLinha; pontoId: string
   const seguinte = l.fonte !== 'sem_previsao' ? textoSeguinte(l.eta_seguinte_s) : null;
   return (
     <li>
-      <Link to={`/linha/${l.linha_id}?ponto=${pontoId}`} className="chegada">
+      <Link to={`/linha/${l.linha_id}?ponto=${pontoId}`} className="chegada" style={{ borderLeftColor: l.cor }}>
         <span className="chegada-linha">
           <BadgeLinha numero={l.numero} cor={l.cor} corNome={l.cor_nome} nome={l.nome} />
           <span className="destino">
-            <span className="sr-only">sentido </span>
-            <span aria-hidden="true">→ </span>
-            {l.destino}
+            <span className="destino-prefixo">Sentido</span>
+            <strong>{l.destino}</strong>
           </span>
         </span>
         <span className="chegada-tempo">
+          <span className="tempo-legenda">Chega em</span>
           <TempoGrande segundos={l.eta_s} fonte={l.fonte} horario={l.horario} />
-          <span className="seguinte">{seguinte ?? ' '}</span>
+          {seguinte && <span className="seguinte">{seguinte}</span>}
         </span>
         <span className="chegada-info">
           <EtiquetaFonte fonte={l.fonte} horario={l.horario} />
-          <EtiquetaLotacao lotacao={l.lotacao} />
+          <EtiquetaLotacao lotacao={l.lotacao} passageiros={l.passageiros} capacidade={l.capacidade} />
           <EtiquetaAcessivel acessivel={l.acessivel} />
         </span>
       </Link>
@@ -53,22 +54,28 @@ export function CartaoPonto({ ponto, ordem, aoCentralizar, idTitulo }: {
       </header>
       <div className="cartao-meta">
         {ponto.distancia_m !== undefined && (
-          <span>
-            {distancia(ponto.distancia_m)} · {caminhada(ponto.distancia_m)}
-          </span>
+          <>
+            <span className="ponto-meta-item"><MapPin aria-hidden="true" size={15} /> {distancia(ponto.distancia_m)}</span>
+            <span className="ponto-meta-item"><Footprints aria-hidden="true" size={15} /> {caminhada(ponto.distancia_m)}</span>
+          </>
         )}
         <AcessibilidadePonto a={ponto.acessibilidade} />
       </div>
       {ponto.linhas.length ? (
-        <ul className="lista-chegadas" aria-label={`Ônibus que passam em ${ponto.nome}`}>
-          {ponto.linhas.map((l) => (
-            <LinhaChegada key={l.linha_id} l={l} pontoId={ponto.id} />
-          ))}
-        </ul>
+        <div className="ponto-chegadas">
+          <div className="ponto-chegadas-cabecalho">
+            <h4><BusFront aria-hidden="true" size={17} /> Linhas que atendem</h4>
+            <span>{ponto.linhas.length} {ponto.linhas.length === 1 ? 'linha' : 'linhas'}</span>
+          </div>
+          <ul className="lista-chegadas" aria-label={`Ônibus que passam em ${ponto.nome}`}>
+            {ponto.linhas.map((l) => (
+              <LinhaChegada key={l.linha_id} l={l} pontoId={ponto.id} />
+            ))}
+          </ul>
+        </div>
       ) : (
         <p className="vazio">Nenhuma linha passa neste ponto agora.</p>
       )}
-      <p className="nota">Previsões sujeitas a variação.</p>
     </article>
   );
 }

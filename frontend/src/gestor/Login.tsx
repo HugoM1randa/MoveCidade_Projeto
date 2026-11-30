@@ -31,7 +31,7 @@ export function Login() {
   return (
     <main className="pagina-login" id="conteudo">
       <form className="cartao form-login" onSubmit={entrar} aria-describedby={erro ? 'erro-login' : undefined}>
-        <p className="marca"><img src="/icone.svg" alt="" width={32} height={32} /> MoveCidade</p>
+        <p className="marca"><img className="logo" src="/logotipo.jpeg" alt="" width={140} height={56} /></p>
         <h1 ref={titulo} tabIndex={-1}>Painel do gestor</h1>
         <div className="campo">
           <label htmlFor="usuario">Usuário</label>

@@ -19,7 +19,7 @@ function sem(texto: string) {
 }
 
 export function MapaAoVivo() {
-  const titulo = usePagina('Mapa ao vivo');
+  const titulo = usePagina('Mapa em tempo real');
   const [params, setParams] = useSearchParams();
   const { linhas, pontos, pontoPorId, linhaPorId } = useCatalogo();
   const { pino, setPino, filtros } = usePreferencias();
@@ -112,7 +112,7 @@ export function MapaAoVivo() {
 
   return (
     <div className="pagina-mapa">
-      <h1 ref={titulo} tabIndex={-1} className="sr-only">Mapa ao vivo</h1>
+      <h1 ref={titulo} tabIndex={-1} className="sr-only">Mapa em tempo real</h1>
       <div className="mapa-barra">
         <div className="busca-mapa">
           <label htmlFor="busca-mapa" className="sr-only">Procurar linha ou ponto no mapa</label>
@@ -168,7 +168,7 @@ export function MapaAoVivo() {
       )}
 
       <div className={`mapa-area${modoLista ? ' com-lista' : ''}`}>
-        <MapaBase rotulo="Mapa ao vivo com as linhas, os pontos e os ônibus de Matão" className="mapa-cheio" aoPronto={setMapa} zoom={14} />
+        <MapaBase rotulo="Mapa em tempo real com as linhas, os pontos e os ônibus de Matão" className="mapa-cheio" aoPronto={setMapa} zoom={14} />
         {modoLista && <ListaOnibus veiculos={veiculos.filter((v) => visiveis.has(v.linha_id))} aoMostrar={(v) => { abrirVeiculo(v.id); mapa?.setView([v.lat, v.lon], 16); }} />}
       </div>
 
@@ -192,7 +192,7 @@ function ListaOnibus({ veiculos, aoMostrar }: { veiculos: VeiculoMapa[]; aoMostr
               </p>
               <p>Próximo ponto: <strong>{v.proximo_ponto}</strong> · <TempoGrande segundos={v.eta_proximo_s} fonte="ao_vivo" /></p>
               <div className="chegada-info">
-                <EtiquetaLotacao lotacao={v.lotacao} />
+                <EtiquetaLotacao lotacao={v.lotacao} passageiros={v.passageiros} capacidade={v.capacidade} />
                 <EtiquetaAcessivel acessivel={v.acessivel} />
               </div>
               <button type="button" className="botao texto" onClick={() => aoMostrar(v)}>Ver detalhes no mapa<span className="sr-only"> do ônibus {v.id}</span></button>
@@ -265,7 +265,7 @@ function FolhaVeiculo({ veiculo, id, aoFechar }: { veiculo: VeiculoMapa | null; 
   return (
     <Folha titulo={`Ônibus ${id}`} aoFechar={aoFechar}>
       {!veiculo || !veiculo.ao_vivo ? (
-        <p className="vazio">O ônibus {id} está sem sinal no momento. Não há previsão ao vivo para ele.</p>
+        <p className="vazio">O ônibus {id} está sem sinal no momento. Não há previsão em tempo real para ele.</p>
       ) : (
         <>
           <h2 className="favorito-titulo">
@@ -277,7 +277,7 @@ function FolhaVeiculo({ veiculo, id, aoFechar }: { veiculo: VeiculoMapa | null; 
             <TempoGrande segundos={veiculo.eta_proximo_s} fonte="ao_vivo" />
           </p>
           <div className="chegada-info">
-            <EtiquetaLotacao lotacao={veiculo.lotacao} />
+            <EtiquetaLotacao lotacao={veiculo.lotacao} passageiros={veiculo.passageiros} capacidade={veiculo.capacidade} />
             {veiculo.acessivel ? <EtiquetaAcessivel acessivel /> : <span className="etiqueta">sem elevador</span>}
           </div>
           <div className="acoes">

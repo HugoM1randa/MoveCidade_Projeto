@@ -182,7 +182,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--destaque); text-decoration: none; font-size: 1.1rem; letter-spacing: 0.02em; }
 .marca .sub { color: var(--texto-2); font-weight: 600; }
 .nav-principal { position: fixed; left: 0; right: 0; bottom: 0; background: var(--superficie); border-top: 1px solid var(--borda); z-index: 1100; }
-.nav-principal ul { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 720px; margin: 0 auto; }
+.nav-principal ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 900px; margin: 0 auto; }
 .nav-principal a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--altura-nav);
   color: var(--texto-2); text-decoration: none; font-size: 0.8rem; font-weight: 600; padding: 4px 2px; text-align: center;

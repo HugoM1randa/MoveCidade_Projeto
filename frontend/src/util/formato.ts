@@ -49,7 +49,7 @@ export function textoLotacao(l: Lotacao | null | undefined): string {
 }
 
 export function textoFonte(f: Fonte): string {
-  if (f === 'ao_vivo') return 'ao vivo';
+  if (f === 'ao_vivo') return 'em tempo real';
   if (f === 'programado') return 'programado';
   return 'sem previsão no momento';
 }

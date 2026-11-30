@@ -65,7 +65,7 @@ test.describe('localização real', () => {
 
 test('passageiro: mapa, busca, acessibilidade e histórico sem violações', async ({ page }) => {
   await page.goto('/mapa');
-  await expect(page).toHaveTitle(/Mapa ao vivo/);
+  await expect(page).toHaveTitle(/Mapa em tempo real/);
   await expect(page.locator('.onibus-icone').first()).toBeAttached();
   await page.getByRole('button', { name: 'Linhas', exact: true }).click();
   await expect(page.getByRole('group', { name: /Mostrar ou ocultar linhas/ })).toBeVisible();

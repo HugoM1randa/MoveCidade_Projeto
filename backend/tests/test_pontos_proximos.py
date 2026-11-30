@@ -1,6 +1,7 @@
 """Pontos próximos ao pino de localização simulada (seção 5)."""
 
 from movecidade.servicos import pontos_proximos
+from .conftest import pacote
 
 MATRIZ = (-21.60353, -48.36632)
 
@@ -26,6 +27,20 @@ def test_ponto_compartilhado_lista_todas_as_linhas(repo):
     assert {l["numero"] for l in centro["linhas"]} == {"Azul", "Verde", "Vermelha"}
     for l in centro["linhas"]:
         assert l["cor"].startswith("#") and l["fonte"] in ("ao_vivo", "programado", "sem_previsao")
+
+
+def test_previsao_exibe_passageiros_da_telemetria(cliente, repo):
+    capacidade = repo.veiculo("AZ-SR-1").capacidade
+    passageiros = 23
+    repo.ingerir(pacote(repo, "AZ-SR-1", passenger_count=passageiros,
+                        occupancy_rate=round(passageiros / capacidade, 3)))
+
+    r = cliente.get("/api/pontos/proximos", params={"lat": MATRIZ[0], "lon": MATRIZ[1]})
+    assert r.status_code == 200
+    centro = r.json()["pontos"][0]
+    linha = next(l for l in centro["linhas"] if l["linha_id"] == "azul-santa-rosa")
+    assert linha["passageiros"] == passageiros
+    assert linha["capacidade"] == capacidade
 
 
 def test_sem_ponto_no_raio_mostra_o_mais_proximo(repo):

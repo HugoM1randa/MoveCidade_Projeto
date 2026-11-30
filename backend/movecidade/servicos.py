@@ -121,6 +121,7 @@ def previsoes_veiculos(repo: Repositorio, linha: Linha, ponto_id: str,
         saida.append({
             "veiculo_id": v.id, "eta_s": round(eta), "acessivel": v.acessivel,
             "lotacao": classificar_lotacao(tel.occupancy_rate), "ocupacao_pct": round(min(1.0, tel.occupancy_rate) * 100),
+            "passageiros": tel.passenger_count, "capacidade": tel.passenger_capacity,
             "proximo_ponto": tel.next_stop, "no_ponto": tel.is_at_stop and abs(s_v - s_ponto) <= 15,
         })
     saida.sort(key=lambda x: x["eta_s"])
@@ -140,6 +141,7 @@ def previsao_linha_no_ponto(repo: Repositorio, linha: Linha, ponto_id: str,
         return {**base, "fonte": "ao_vivo", "eta_s": primeiro["eta_s"],
                 "eta_seguinte_s": vivos[1]["eta_s"] if len(vivos) > 1 else None,
                 "lotacao": primeiro["lotacao"], "acessivel": primeiro["acessivel"],
+                "passageiros": primeiro["passageiros"], "capacidade": primeiro["capacidade"],
                 "veiculo_id": primeiro["veiculo_id"], "horario": None}
     # sem telemetria recente → nunca "ao vivo": usa a tabela programada
     tem_frota = any(v.ativo and (v.acessivel or not somente_acessiveis) for v in repo.veiculos(linha.id))
@@ -152,10 +154,11 @@ def previsao_linha_no_ponto(repo: Repositorio, linha: Linha, ponto_id: str,
             return {**base, "fonte": "programado",
                     "eta_s": round((horarios[0] - agora).total_seconds()),
                     "eta_seguinte_s": round((horarios[1] - agora).total_seconds()) if len(horarios) > 1 else None,
-                    "lotacao": None, "acessivel": None, "veiculo_id": None,
+                    "lotacao": None, "passageiros": None, "capacidade": None, "acessivel": None, "veiculo_id": None,
                     "horario": horarios[0].strftime("%H:%M")}
     return {**base, "fonte": "sem_previsao", "eta_s": None, "eta_seguinte_s": None,
-            "lotacao": None, "acessivel": None, "veiculo_id": None, "horario": None}
+            "lotacao": None, "passageiros": None, "capacidade": None,
+            "acessivel": None, "veiculo_id": None, "horario": None}
 
 
 def _ordenar_previsoes(previsoes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -314,6 +317,8 @@ def veiculos_no_mapa(repo: Repositorio) -> List[Dict[str, Any]]:
             "id": v.id, "linha_id": linha.id, "numero": linha.numero, "cor": linha.cor, "cor_nome": linha.cor_nome,
             "lat": tel.latitude, "lon": tel.longitude, "ao_vivo": ao_vivo, "acessivel": v.acessivel,
             "lotacao": classificar_lotacao(tel.occupancy_rate) if ao_vivo else None,
+            "passageiros": tel.passenger_count if ao_vivo else None,
+            "capacidade": tel.passenger_capacity if ao_vivo else None,
             "no_ponto": tel.is_at_stop and ao_vivo,
             "proximo_ponto": proximo.nome if proximo else None, "proximo_ponto_id": proximo_id,
             "ponto_atual_id": atual_id,
