@@ -149,6 +149,7 @@ export function useCamadaPontos(mapa: L.Map | null, pontos: Ponto[], opcoes: {
     if (!mapa) return;
     const grupo = L.layerGroup().addTo(mapa);
     elementos.current.clear();
+    const alvos: { m: L.Marker; el: HTMLElement; prioridade: number }[] = [];
     for (const p of pontos) {
       if (p.status !== 'operando' && !mostrarDesativados) continue;
       const ordem = destacados.indexOf(p.id);
@@ -174,9 +175,33 @@ export function useCamadaPontos(mapa: L.Map | null, pontos: Ponto[], opcoes: {
       if (ativo) {
         m.on('click', () => callback.current?.(p));
         ativarPorTeclado(m);
+        if (el) alvos.push({ m, el, prioridade: sel ? 0 : destaque ? 1 : 2 });
       }
     }
+    // alvos de toque de 24 px não podem se sobrepor (WCAG 2.5.8): o ponto encoberto fica só visual até aproximar o mapa
+    alvos.sort((a, b) => a.prioridade - b.prioridade);
+    const liberarAlvos = () => {
+      const ocupados: L.Point[] = [];
+      for (const { m, el } of alvos) {
+        const c = mapa.latLngToLayerPoint(m.getLatLng());
+        const livre = ocupados.every((o) => Math.max(Math.abs(o.x - c.x), Math.abs(o.y - c.y)) >= 25);
+        if (livre) ocupados.push(c);
+        el.classList.toggle('leaflet-interactive', livre);
+        if (livre) {
+          el.setAttribute('tabindex', '0');
+          el.setAttribute('role', 'button');
+          el.removeAttribute('aria-hidden');
+        } else {
+          el.removeAttribute('tabindex');
+          el.removeAttribute('role');
+          el.setAttribute('aria-hidden', 'true');
+        }
+      }
+    };
+    liberarAlvos();
+    mapa.on('zoomend', liberarAlvos);
     return () => {
+      mapa.off('zoomend', liberarAlvos);
       grupo.remove();
     };
   }, [mapa, pontos, chave, interativo, selecionado, mostrarDesativados]); // eslint-disable-line react-hooks/exhaustive-deps
