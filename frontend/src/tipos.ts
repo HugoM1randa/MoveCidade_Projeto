@@ -83,7 +83,13 @@ export interface VeiculoMapa {
   proximo_ponto_id: string | null;
   ponto_atual_id: string | null;
   eta_proximo_s: number | null;
+  /** estado em relação aos pontos (só ao vivo); opcional porque o painel do gestor monta VeiculoMapa sem ele */
+  estado?: EstadoOnibus | null;
+  estado_ponto_id?: string | null;
+  estado_ponto?: string | null;
 }
+
+export type EstadoOnibus = 'em_movimento' | 'chegando' | 'parado_no_ponto' | 'saindo';
 
 export interface ProximoVeiculo {
   veiculo_id: string;
@@ -115,7 +121,7 @@ export interface DetalheLinha {
   previsao: PrevisaoLinha | null;
   proximos: ProximoVeiculo[];
   sem_sinal: { veiculo_id: string; acessivel: boolean }[];
-  horarios: string[];
+  horarios: { hora: string; dia: string }[];
   quadro?: QuadroOficial | null;
   intervalo_min: number;
   trajeto: {

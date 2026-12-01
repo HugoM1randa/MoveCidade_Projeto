@@ -855,7 +855,7 @@ h2 { font-weight: 750; letter-spacing: -0.005em; }
   .app-gestor .kpi-valor { font-size: 1.65rem; }
   .mapa-gestor { height: min(48vh, 360px); min-height: 260px; }
 }
-@media (max-width: 380px) {
+@media (max-width: 330px) {
   .app-gestor .kpis { grid-template-columns: minmax(0, 1fr); }
 }
 :root[data-contraste='alto'] .app-gestor {
@@ -870,3 +870,277 @@ h2 { font-weight: 750; letter-spacing: -0.005em; }
 :root[data-contraste='alto'] .app-gestor .tabela thead th { background: #ffffff; color: #000000; }
 :root[data-contraste='alto'] .pagina-login { background: #ffffff; }
 :root[data-contraste='alto'] .form-login { border: 2px solid #000000; box-shadow: none; }
+
+/* ==========================================================================
+ * Acabamento sóbrio (revisão de usabilidade): cores chapadas da marca, sombras
+ * discretas, sem enfeites decorativos. A identidade (azul-petróleo + verde) fica.
+ * ========================================================================== */
+:root { --sombra: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.05); }
+.app-passageiro, .app-gestor, .pagina-login { background: var(--fundo); }
+.app-gestor { --sombra: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.05); }
+
+/* faixas e cabeçalhos: uma cor só, sem degradê nem círculos */
+.app-passageiro .topo, .inicio .inicio-cabecalho, .linhas-hero, .topo-gestor {
+  background: #0b4a5c; box-shadow: none;
+}
+.app-passageiro .topo { border-radius: 16px; }
+.inicio .inicio-cabecalho, .linhas-hero { border-radius: 16px; }
+.inicio .inicio-cabecalho::before, .inicio .inicio-cabecalho::after, .linhas-hero::after { display: none; }
+.inicio .inicio-cabecalho h1 { font-weight: 750; letter-spacing: -0.02em; }
+.linhas-hero h1 { letter-spacing: -0.02em; }
+.inicio-selo { padding: 0; border: 0; background: none; }
+.linhas-sobretitulo { text-transform: none; letter-spacing: 0; }
+.inicio-secao-legenda { display: none; } /* sobretítulos repetiam o título logo abaixo */
+
+/* busca da tela inicial: rótulo visível em vez de cabeçalho com ícone */
+.inicio .busca-inicio { border: 0; border-radius: 12px; box-shadow: none; }
+.inicio-busca-rotulo { grid-column: 1 / -1; font-weight: 700; }
+
+/* cartões: borda fina, sem barra lateral e sem brilho */
+.botao { border-radius: 10px; }
+.botao.primario, .app-gestor .botao.primario { box-shadow: none; }
+.app-passageiro .cartao-ponto, .lista-pontos > li:first-child .cartao-ponto {
+  border: 1px solid var(--borda); border-radius: 12px; background: #fff; box-shadow: none;
+}
+.grupo-linha, .linhas-sem-resultado, .bloco-mapa, .mapa-moldura { box-shadow: none; }
+.form-login { box-shadow: var(--sombra); }
+
+/* gestor: menu e indicadores sem degradê, sem arco-íris e sem "pulo" no hover */
+.menu-lateral a.active { background: #0c5c68; box-shadow: none; }
+.menu-lateral a.active:hover { background: #094b55; }
+.app-gestor .kpi, .app-gestor .kpi:nth-child(n) { border-top: 1px solid var(--borda); }
+.app-gestor .kpi:hover { transform: none; box-shadow: var(--sombra); }
+.avisos li { flex-direction: column; gap: 6px; }
+
+/* controle A / A+ / A++ com três partes iguais */
+.segmentado { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 280px; }
+
+/* celular: cabeçalho mais baixo para a resposta ("quando chega") aparecer antes */
+@media (max-width: 720px) {
+  .app-passageiro .topo { margin: 8px 8px 0; border-radius: 14px; }
+  .app-passageiro .topo .logo { height: 38px; }
+  .inicio .inicio-cabecalho { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; }
+  .inicio .inicio-cabecalho h1 { font-size: 1.6rem; }
+  .inicio-descricao, .inicio-acoes { display: none; }
+  .inicio .busca-inicio { padding: 14px; }
+}
+@media (max-width: 720px) {
+  .linhas-hero { padding: 18px; gap: 6px; }
+  .linhas-hero-icone { display: none; }
+}
+
+/* rolagem: no celular/tablet quem rola é só o conteúdo (main); a página não pode rolar junto,
+   senão aparecem duas barras. Barra fina na cor da marca. */
+@media (max-width: 899px) {
+  html:has(.app-passageiro), body:has(.app-passageiro) { overflow: hidden; height: 100%; }
+}
+:root { scrollbar-color: #8fb3ba transparent; }
+:root[data-contraste='alto'] { scrollbar-color: #000000 #ffffff; }
+
+/* ==========================================================================
+ * Celular: menu na parte de baixo (alcance do polegar), flutuante e "de vidro"
+ * para se destacar do conteúdo que rola por trás. Ícone + texto sempre juntos.
+ * ========================================================================== */
+@media (max-width: 720px) {
+  .app-passageiro { --altura-nav: calc(88px + env(safe-area-inset-bottom)); }
+  .app-passageiro .topo { justify-content: center; padding: 8px 12px; }
+  .app-passageiro main#conteudo { padding-bottom: var(--altura-nav); }
+  .app-passageiro main#conteudo:has(.pagina-mapa) { padding-bottom: var(--altura-nav); }
+
+  .app-passageiro .nav-principal {
+    position: fixed; z-index: 1100; left: 50%; right: auto; bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); width: min(calc(100% - 24px), 460px); overflow: visible; padding: 6px;
+    border-radius: 24px; border: 1px solid rgb(255 255 255 / 0.65);
+    background: rgb(255 255 255 / 0.82);
+    -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+    box-shadow: 0 10px 30px rgb(15 35 45 / 0.22), 0 2px 6px rgb(15 35 45 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  }
+  .app-passageiro .nav-principal ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; min-width: 0; }
+  .app-passageiro .nav-principal a {
+    flex-direction: column; justify-content: center; gap: 3px; min-height: 56px; padding: 6px 2px;
+    border-radius: 18px; color: #3b5563; font-size: 0.7rem; font-weight: 700; white-space: nowrap;
+  }
+  .app-passageiro .nav-principal a svg { display: block; }
+  .app-passageiro .nav-principal a:hover { background: rgb(12 92 104 / 0.08); }
+  .app-passageiro .nav-principal a.active { color: #0b4a5c; background: rgb(12 92 104 / 0.14); }
+  .app-passageiro .nav-principal a.active span::after { display: none; }
+  .app-passageiro .nav-principal a:focus-visible { outline: 3px solid #0b4a5c; outline-offset: 1px; }
+  /* "Acessibilidade" não cabe em 1/5 da tela pequena: encolhe só esse rótulo, sem cortar */
+  .app-passageiro .nav-principal li:last-child a span { font-size: 0.62rem; letter-spacing: -0.01em; }
+
+  :root[data-contraste='alto'] .app-passageiro .nav-principal {
+    background: #ffffff; border: 2px solid #000000; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  :root[data-contraste='alto'] .app-passageiro .nav-principal a { color: #000000; }
+  :root[data-contraste='alto'] .app-passageiro .nav-principal a.active { background: #000000; color: #ffffff; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 720px) { .app-passageiro .nav-principal { background: rgb(255 255 255 / 0.96); } }
+}
+/* cartão de chegada em tela estreita: o destino desce para baixo do selo em vez de virar uma letra por linha */
+.chegada-linha { flex-wrap: wrap; }
+.destino { flex: 1 1 9ch; }
+@media (max-width: 720px) {
+  .app-passageiro .nav-principal ul { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr); }
+  .app-passageiro .nav-principal li:last-child a span { font-size: 0.64rem; }
+}
+
+/* ==========================================================================
+ * Cabeçalho e menu: "vidro" claro e elevado, para se separar do conteúdo
+ * (antes o cabeçalho tinha a mesma cor dos blocos da página e sumia junto).
+ * ========================================================================== */
+.app-passageiro .topo {
+  background: rgb(255 255 255 / 0.68); color: var(--texto);
+  -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow: 0 12px 32px rgb(15 35 45 / 0.14), 0 1px 3px rgb(15 35 45 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.95);
+}
+.app-passageiro .topo .marca { padding: 0; background: transparent; box-shadow: none; }
+.app-passageiro .topo .logo { height: 56px; }
+.app-passageiro .nav-principal a { color: #2b4552; }
+.app-passageiro .nav-principal a:hover { background: rgb(12 92 104 / 0.08); }
+.app-passageiro .nav-principal a.active { color: #0b4a5c; background: rgb(12 92 104 / 0.12); }
+.app-passageiro .nav-principal a.active span::after { display: none; }
+.app-passageiro .nav-principal a:focus-visible { outline: 3px solid #0b4a5c; outline-offset: 1px; }
+:root[data-contraste='alto'] .app-passageiro .topo { background: #ffffff; border: 2px solid #000; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-contraste='alto'] .app-passageiro .nav-principal a { color: #000; }
+:root[data-contraste='alto'] .app-passageiro .nav-principal a.active { background: #000; color: #fff; }
+
+@media (max-width: 720px) {
+  .app-passageiro .topo { justify-content: flex-start; padding: 6px 14px; }
+  .app-passageiro .topo .logo { height: 50px; }
+  /* menu de baixo: mais "vidro" (mais transparente e mais desfoque); texto mais escuro mantém o contraste */
+  .app-passageiro .nav-principal {
+    background: rgb(255 255 255 / 0.6);
+    -webkit-backdrop-filter: blur(26px) saturate(200%); backdrop-filter: blur(26px) saturate(200%);
+    border: 1px solid rgb(255 255 255 / 0.8);
+    box-shadow: 0 14px 34px rgb(15 35 45 / 0.24), 0 2px 6px rgb(15 35 45 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(15 35 45 / 0.05);
+  }
+  .app-passageiro .nav-principal a { color: #1e3a46; }
+  .app-passageiro .nav-principal ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .app-passageiro .nav-principal li:last-child a span { font-size: inherit; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 720px) { .app-passageiro .nav-principal { background: rgb(255 255 255 / 0.96) !important; } }
+}
+@media (max-width: 720px) {
+  /* backdrop-filter no cabeçalho prenderia o menu fixo (que está dentro dele) no topo da tela */
+  .app-passageiro .topo { -webkit-backdrop-filter: none; backdrop-filter: none; background: #ffffff; }
+}
+@media (max-width: 380px) {
+  .app-passageiro .chegada .tempo { font-size: 1.15rem; }
+  .chegada-tempo { min-width: 0; }
+}
+
+/* ---- Mapa: ponto = plaquinha com ônibus; ônibus = ícone + nome da linha (+ ícone de acessível) ---- */
+.ponto-marcador:not(.destaque) {
+  border-radius: 7px; border: 2px solid #fff; background: #0b4a5c; color: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); transition: transform 0.15s;
+}
+.ponto-marcador.selecionado:not(.destaque) { background: #0e6b78; outline: 3px solid #0b4a5c; outline-offset: 1px; }
+.mapa-longe .ponto-marcador:not(.destaque):not(.selecionado) { transform: scale(0.55); }
+.mapa-longe .ponto-marcador:not(.destaque):not(.selecionado) svg { visibility: hidden; }
+.onibus-marcador { gap: 3px; padding: 0 7px 0 5px; }
+.onibus-marcador svg { flex: 0 0 auto; }
+.onibus-marcador .onibus-acess { margin-left: 1px; }
+:root[data-contraste='alto'] .ponto-marcador:not(.destaque) { background: #000; border-color: #fff; }
+
+/* ==========================================================================
+ * Cores da logo: petróleo #08434b (ônibus), verde #3dbe6e (pino), grafite #4a555b.
+ * O verde da logo não passa AA como texto sobre branco: entra só como marcador.
+ * ========================================================================== */
+:root, .app-passageiro, .app-gestor {
+  --marca: #08434b;
+  --marca-verde: #3dbe6e;
+  --destaque: #0a5562;        /* 8,6:1 sobre branco */
+  --destaque-suave: #e2f0f0;
+  --foco: #08434b;
+}
+:root[data-contraste='alto'] .app-gestor { --destaque: #003040; --destaque-suave: #ffffff; }
+.botao.primario { background: var(--destaque); }
+.botao.primario:hover { background: var(--marca); }
+.menu-lateral a.active, .menu-lateral a.active:hover { background: var(--destaque); box-shadow: inset 3px 0 0 var(--marca-verde); }
+.menu-lateral a:hover { color: var(--destaque); }
+
+/* ==========================================================================
+ * Cabeçalho (passageiro e gestor): faixa petróleo da marca em degradê, com relevo.
+ * Contorno escuro + sombra separam do fundo claro; filete claro por dentro separa
+ * de blocos escuros (ex.: faixa de boas-vindas da Início), onde antes sumia.
+ * ========================================================================== */
+.app-passageiro .topo, .topo-gestor {
+  background: linear-gradient(105deg, #06343c 0%, #0a4f5a 55%, #0e6878 100%);
+  color: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0;
+  box-shadow:
+    0 0 0 1px rgb(3 30 36 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 4px 10px rgb(3 30 36 / 0.22),
+    0 16px 32px -8px rgb(3 30 36 / 0.45);
+}
+.app-passageiro .topo { border-radius: 22px; }
+/* logo tem fundo branco: vai numa plaquinha branca arredondada */
+.app-passageiro .topo .marca {
+  display: grid; place-items: center; width: 58px; height: 58px; padding: 0; border-radius: 50%; background: #ffffff;
+  overflow: hidden; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.35), 0 3px 8px rgb(0 0 0 / 0.3);
+}
+.app-passageiro .topo .logo { width: 44px; height: 44px; object-fit: contain; border-radius: 0; }
+/* faixa acima do cabeçalho grudado: na cor do fundo, para o conteúdo não aparecer por trás ao rolar */
+@media (min-width: 721px) {
+  .app-passageiro::before {
+    content: ''; position: fixed; z-index: 1099; inset: 0 0 auto; height: 12px;
+    background: var(--fundo); pointer-events: none;
+  }
+}
+.app-passageiro .topo :focus-visible, .topo-gestor :focus-visible { outline-color: #ffffff; box-shadow: 0 0 0 5px #06343c; }
+
+/* menu do desktop sobre o fundo escuro (o de baixo, no celular, continua de vidro) */
+@media (min-width: 721px) {
+  .app-passageiro .nav-principal a { color: #d4e9ec; }
+  .app-passageiro .nav-principal a:hover { color: #ffffff; background: rgb(255 255 255 / 0.1); }
+  .app-passageiro .nav-principal a.active {
+    color: #ffffff; background: transparent; box-shadow: none;
+  }
+  .app-passageiro .nav-principal a.active span::after { display: block; bottom: -5px; background: var(--marca-verde); }
+  .app-passageiro .nav-principal a:focus-visible { outline: 3px solid #ffffff; outline-offset: 1px; }
+}
+:root[data-contraste='alto'] .app-passageiro .topo .marca { box-shadow: none; }
+:root[data-contraste='alto'] .app-passageiro .nav-principal a.active span::after { display: none; }
+:root[data-contraste='alto'] .app-passageiro .nav-principal a.active { box-shadow: none; }
+:root[data-contraste='alto'] .menu-lateral a.active { box-shadow: none; }
+:root[data-contraste='alto'] .app-passageiro .topo :focus-visible { outline-color: #000000; box-shadow: 0 0 0 5px #ffffff; }
+
+@media (max-width: 720px) {
+  .app-passageiro .topo {
+    justify-content: center; margin: 0; border-radius: 0 0 20px 20px; padding: 7px 12px;
+    transition: margin-top 0.25s ease, box-shadow 0.25s ease;
+  }
+  .app-passageiro .topo .marca { width: 50px; height: 50px; }
+  .app-passageiro .topo .logo { width: 38px; height: 38px; }
+  /* some subindo (margem negativa: o conteúdo ganha o espaço); o menu de baixo é fixo e não é afetado */
+  .app-passageiro .topo.oculto { margin-top: -72px; box-shadow: none; }
+  .app-passageiro .topo.oculto .marca { visibility: hidden; transition: visibility 0s 0.25s; }
+}
+@media (max-width: 720px) { .app-passageiro .topo { position: relative; top: 0; } }
+
+/* ---- Mapa (revisão 2): ponto = placa branca com desenho escuro; ônibus = só o ícone na cor da linha ---- */
+.ponto-marcador:not(.destaque) { background: #ffffff; color: #111827; border: 1.5px solid #111827; border-radius: 6px; }
+.ponto-marcador.selecionado:not(.destaque) { background: #fff7d6; outline: 3px solid #111827; }
+:root[data-contraste='alto'] .ponto-marcador:not(.destaque) { background: #fff; color: #000; border: 2px solid #000; }
+.onibus-marcador {
+  position: relative; min-width: 0; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+.onibus-marcador .onibus-acess {
+  position: absolute; right: -7px; bottom: -6px; display: grid; place-items: center; width: 18px; height: 18px;
+  margin: 0; border-radius: 50%; background: #1d4ed8; color: #fff; border: 2px solid #fff;
+}
+.onibus-marcador.selecionado { outline: 3px solid #111827; outline-offset: 2px; }
+.leaflet-tooltip.dica-onibus {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 0; border-radius: 12px;
+  background: #0f1f29; color: #e8f0f3; font: 500 0.8rem/1.35 inherit; white-space: nowrap;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
+}
+.leaflet-tooltip.dica-onibus::before { border-top-color: #0f1f29; }
+.dica-onibus strong { display: flex; align-items: center; gap: 6px; color: #fff; font-size: 0.9rem; }
+.dica-onibus .dica-cor { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; }
+.dica-onibus .dica-acess { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: #b9d6ff; font-weight: 700; }

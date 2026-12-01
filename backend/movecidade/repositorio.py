@@ -566,8 +566,8 @@ class Repositorio:
         if linha_id and anterior is None:
             raise ErroNegocio("Linha não encontrada.", 404)
         numero = str(dados.get("numero") or (anterior.numero if anterior else "")).strip()
-        if not numero or len(numero) > 6 or not numero.replace("-", "").isalnum():
-            raise ErroNegocio("Informe o número da linha (até 6 letras ou números, ex.: 410).")
+        if not numero or len(numero) > 12 or not numero.replace("-", "").isalnum():
+            raise ErroNegocio("Informe o nome curto da linha (até 12 letras ou números, ex.: Laranja ou 410).")
         if not anterior and any(l.numero == numero for l in self.linhas()):
             raise ErroNegocio(f"Já existe uma linha {numero}.", 409)
         nome = str(dados.get("nome") or "").strip()

@@ -403,7 +403,7 @@ main#conteudo { display: block; }
 .onibus-marcador.selecionado { outline: 3px solid #111827; outline-offset: 1px; }
 .onibus-acess { font-size: 11px; margin-left: 2px; }
 .leaflet-marker-icon.onibus-icone { transition: transform 1.9s linear; }
-.leaflet-zoom-anim .leaflet-marker-icon.onibus-icone { transition: none; }
+.leaflet-zoom-anim .leaflet-marker-icon.onibus-icone, .zoomeando .leaflet-marker-icon.onibus-icone { transition: none; }
 .pino { display: flex; justify-content: center; align-items: flex-end; width: 44px; height: 48px; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)); }
 .leaflet-marker-icon:focus-visible { outline: 3px solid #111827; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; border-radius: 8px; }
 .leaflet-container { font: inherit; }

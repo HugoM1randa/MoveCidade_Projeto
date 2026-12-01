@@ -1,0 +1,56 @@
+/* ==========================================================================
+ * Animações do app do passageiro: só transform/opacity, curtas e discretas.
+ * Tudo fica dentro de "no-preference": quem pede movimento reduzido não vê nada.
+ * Atenção: nada de transform em .topo/.app-passageiro (ancestrais do menu fixo de baixo).
+ * Usamos fill-mode "backwards" (não "both"): ao terminar, a animação sai de cena e não deixa
+ * transform "preso" no elemento (o que mudaria a referência de filhos position:fixed).
+ * ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrada de página: cada rota monta um novo filho direto do <main>, então a animação toca a cada troca.
+     O foco no h1 (usePagina) não é afetado, pois opacity/transform não mexem no foco. */
+  .app-passageiro main#conteudo > * { animation: mc-entrada-pagina 0.24s ease-out backwards; }
+  /* o mapa só esmaece: transform no contêiner do Leaflet pode atrapalhar as medidas dele */
+  .app-passageiro main#conteudo > .pagina-mapa { animation-name: mc-esmaecer; }
+
+  /* Cartões e listas entram em cascata (até o 8º item; os demais junto com ele) */
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li {
+    animation: mc-entrada-item 0.26s ease-out backwards;
+  }
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li:nth-child(2) { animation-delay: 40ms; }
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li:nth-child(3) { animation-delay: 80ms; }
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li:nth-child(4) { animation-delay: 120ms; }
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li:nth-child(5) { animation-delay: 160ms; }
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li:nth-child(6) { animation-delay: 200ms; }
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li:nth-child(7) { animation-delay: 240ms; }
+  :is(.lista-pontos, .lista-itinerarios, .lista-resultados, .lista-historico, .lista-veiculos, .grade-linhas, .lista-favoritos) > li:nth-child(n+8) { animation-delay: 280ms; }
+
+  /* Esqueleto de carregamento aparece suave (o brilho em si já existe em estilos.css) */
+  .esqueleto { animation: mc-esmaecer 0.3s ease-out backwards; }
+
+  /* Tempo de chegada: o número é remontado quando muda (key em CartaoPonto) e dá um leve "pulo" */
+  .chegada-tempo .tempo { animation: mc-tempo-muda 0.35s ease-out; }
+
+  /* Feedback de toque: encolhe um pouco ao pressionar */
+  .app-passageiro .nav-principal a { transition: transform 0.12s ease; }
+  .app-passageiro .nav-principal a:active { transform: scale(0.96); }
+  .app-passageiro .botao { transition: background-color 0.15s, box-shadow 0.15s, transform 0.12s ease; }
+  .app-passageiro .botao:active, .app-passageiro .botao-icone:active { transform: scale(0.96); }
+  .app-passageiro .botao-icone { transition: transform 0.12s ease; }
+  .app-passageiro :is(.chegada, .cartao-itinerario, .resultado-linha) { transition: background-color 0.15s, border-color 0.15s, transform 0.12s ease; }
+  .app-passageiro :is(.chegada, .cartao-itinerario, .resultado-linha):active { transform: scale(0.98); }
+
+  /* Item ativo do menu: o ícone "acende" com um pequeno pulo ao trocar de aba */
+  .app-passageiro .nav-principal a.active svg { animation: mc-ativo 0.3s ease-out; }
+
+  /* Cabeçalho do celular: a logo esmaece enquanto o topo sobe (a lógica de margin-top continua em tema.css) */
+  @media (max-width: 720px) {
+    .app-passageiro .topo .marca { transition: opacity 0.2s ease; }
+    .app-passageiro .topo.oculto .marca { opacity: 0; transition: opacity 0.2s ease, visibility 0s 0.25s; }
+  }
+}
+
+@keyframes mc-entrada-pagina { from { opacity: 0; transform: translateY(10px); } }
+@keyframes mc-entrada-item { from { opacity: 0; transform: translateY(8px); } }
+@keyframes mc-esmaecer { from { opacity: 0; } }
+@keyframes mc-tempo-muda { from { opacity: 0.4; transform: translateY(-4px) scale(1.06); } }
+@keyframes mc-ativo { 0% { transform: scale(0.85); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }

@@ -1,0 +1,97 @@
+/* ==========================================================================
+ * Marcadores do mapa (sobrescreve os blocos antigos de estilos.css/tema.css).
+ * Seletores com .leaflet-container + classe do ícone para vencer pela especificidade,
+ * independente da ordem em que o Vite carrega os CSS.
+ * ========================================================================== */
+
+/* ---- Ponto: placa quadrada grafite com ônibus branco de lado (ônibus em si são redondos e coloridos) ---- */
+.leaflet-container .ponto-icone .ponto-marcador:not(.destaque) {
+  position: relative; display: grid; place-items: center; width: 22px; height: 22px; margin: 1px; padding: 0;
+  border-radius: 6px; background: #1f2937; border: 2px solid #fff; color: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45); outline: 0; transition: transform 0.15s, box-shadow 0.2s;
+}
+.leaflet-container .ponto-icone .ponto-marcador:not(.destaque) svg { display: block; stroke-width: 2.6; }
+.leaflet-container .ponto-icone .ponto-marcador.selecionado:not(.destaque) {
+  transform: scale(1.2); background: #111827; outline: 3px solid #fbbf24; outline-offset: 1px;
+}
+/* ônibus parado no ponto: anel na cor da linha em volta do ponto */
+.leaflet-container .ponto-icone .ponto-marcador.com-onibus:not(.destaque) {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--cor-parada, #1f2937);
+}
+/* zoom afastado: o ponto vira uma marquinha menor */
+.leaflet-container.mapa-longe .ponto-icone .ponto-marcador:not(.destaque):not(.selecionado) {
+  transform: scale(0.75);
+}
+:root[data-contraste='alto'] .leaflet-container .ponto-icone .ponto-marcador:not(.destaque) { background: #000; border-color: #fff; color: #fff; }
+
+/* ---- Legenda de linhas: painel flutuante sobre o mapa ---- */
+.pagina-mapa .mapa-area .legenda-flutuante {
+  position: absolute; z-index: 1001; top: 12px; left: 12px; width: min(340px, calc(100% - 24px));
+  max-height: calc(100% - 24px); overflow-y: auto; margin: 0; padding: 12px 14px 8px;
+  display: grid; gap: 2px; background: var(--superficie, #fff); border: 1px solid var(--borda, #d5dee6);
+  border-radius: 16px; box-shadow: 0 12px 32px rgb(3 30 36 / 0.25);
+}
+.legenda-flutuante legend { float: left; width: 100%; padding: 0 0 6px; font-weight: 800; font-size: 0.95rem; }
+.legenda-flutuante .legenda-item {
+  display: grid; grid-template-columns: auto 92px 44px 1fr; align-items: center; gap: 10px;
+  min-height: 44px; padding: 0 4px; border-top: 1px solid var(--borda, #e3e9ee); font-weight: 600; flex-wrap: nowrap;
+}
+.legenda-flutuante .legenda-item > :nth-child(2) { justify-self: start; }
+.legenda-flutuante .legenda-trajeto { font-size: 0.88rem; line-height: 1.2; }
+
+/* ---- Ônibus: estado em relação ao ponto ---- */
+.leaflet-container .onibus-icone .onibus-marcador { transition: translate 0.4s ease-out; }
+/* chegando: um anel na cor da linha "pulsa" para fora (só transform/opacity) */
+.leaflet-container .onibus-icone .onibus-marcador.estado-chegando::after {
+  content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: 50%;
+  background: inherit; /* cor da linha (vem inline no span) */
+  pointer-events: none; animation: onibus-pulso 1.6s ease-out infinite;
+}
+@keyframes onibus-pulso {
+  from { transform: scale(0.9); opacity: 0.7; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+/* parado no ponto: encosta ao lado do ícone do ponto (acima e à direita) com anel escuro fixo e selo de pausa */
+.leaflet-container .onibus-icone .onibus-marcador.estado-parado_no_ponto {
+  translate: 15px -15px; box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px #111827, 0 2px 6px rgb(0 0 0 / 0.4);
+}
+.leaflet-container .onibus-icone .onibus-marcador .onibus-pausa {
+  position: absolute; left: -7px; top: -6px; display: grid; place-items: center; width: 16px; height: 16px;
+  border-radius: 50%; background: #111827; color: #fff; border: 2px solid #fff;
+}
+.leaflet-container .onibus-icone .onibus-marcador .onibus-pausa svg { fill: currentColor; stroke-width: 0; }
+/* saindo: leve transparência enquanto se afasta do ponto */
+.leaflet-container .onibus-icone .onibus-marcador.estado-saindo { opacity: 0.92; }
+
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-container .onibus-icone .onibus-marcador { transition: none; }
+  .leaflet-container .onibus-icone .onibus-marcador.estado-chegando::after { animation: none; transform: scale(1.2); opacity: 0.6; }
+}
+
+/* ---- Tooltip do ônibus: linha de estado e seta quando abre para baixo ---- */
+.leaflet-tooltip.dica-onibus .dica-estado { color: #fff; font-weight: 700; }
+.leaflet-tooltip.dica-onibus .dica-estado::before { content: '● '; color: #9fb3bf; }
+.leaflet-tooltip.dica-onibus .dica-parado_no_ponto::before { content: '❚❚ '; color: #fbbf24; font-size: 0.7em; vertical-align: 1px; }
+.leaflet-tooltip.dica-onibus .dica-chegando::before { color: #34d399; }
+.leaflet-tooltip.leaflet-tooltip-bottom.dica-onibus::before { border-top-color: transparent; border-bottom-color: #0f1f29; }
+
+/* ---- Lista "Ver em lista": estado do ônibus ---- */
+.lista-mapa .estado-onibus { font-weight: 700; }
+
+/* ==========================================================================
+ * Página do mapa sem rolagem: cabeçalho + barra + mapa ocupando o resto da janela.
+ * No celular (≤ 899 px) o tema.css já faz isso; aqui vale para telas maiores.
+ * ========================================================================== */
+@media (min-width: 900px) {
+  .app-passageiro:has(.pagina-mapa) {
+    height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column; padding-bottom: 0;
+  }
+  .app-passageiro:has(.pagina-mapa) main#conteudo {
+    flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; margin-bottom: 0;
+  }
+  .app-passageiro main#conteudo .pagina-mapa { height: auto; flex: 1 1 auto; min-height: 0; }
+}
+/* em qualquer tela: a lista rola por dentro, nunca a página */
+.app-passageiro main#conteudo .pagina-mapa .mapa-area { min-height: 0; overflow: hidden; }
+.app-passageiro main#conteudo .pagina-mapa .lista-mapa { overflow-y: auto; overscroll-behavior: contain; }

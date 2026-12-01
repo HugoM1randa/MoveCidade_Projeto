@@ -177,11 +177,11 @@ function AbaHorarios({ dados }: { dados: Detalhe }) {
         <table className="tabela">
           <caption>Próximas passagens previstas no ponto {dados.ponto?.nome}</caption>
           <thead>
-            <tr><th scope="col">Horário</th><th scope="col">Situação</th></tr>
+            <tr><th scope="col">Horário</th><th scope="col">Dia</th></tr>
           </thead>
           <tbody>
             {dados.horarios.map((h, i) => (
-              <tr key={h + i}><td>{h}</td><td>programado</td></tr>
+              <tr key={h.dia + h.hora + i}><td>{h.hora}</td><td>{h.dia}</td></tr>
             ))}
           </tbody>
         </table>

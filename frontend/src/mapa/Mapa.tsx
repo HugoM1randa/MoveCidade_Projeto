@@ -2,9 +2,48 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { useCatalogo } from '../estado/Catalogo';
 import type { Linha, Ponto, VeiculoMapa } from '../tipos';
-import { tracoDoPadrao } from '../util/formato';
+import { textoLotacao, tracoDoPadrao } from '../util/formato';
 import { CENTRO_MATAO, deslocar, type Posicao } from '../util/geo';
+import './mapa.css';
+
+// ícones Lucide (mesma família do resto do app) em SVG puro, porque o Leaflet recebe HTML em texto
+const svg = (tam: number, corpo: string, classe = '') =>
+  `<svg class="${classe}" xmlns="http://www.w3.org/2000/svg" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${corpo}</svg>`;
+const BUS_FRONT = '<path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/>';
+const ICONE_ONIBUS = svg(16, BUS_FRONT);
+const ACESSIVEL = '<circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/>';
+const ICONE_ACESSIVEL = `<span class="onibus-acess">${svg(11, ACESSIVEL)}</span>`;
+// selo de "pausa" do ônibus parado no ponto
+const ICONE_PAUSA = `<span class="onibus-pausa">${svg(9, '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>')}</span>`;
+// ponto = placa quadrada grafite com ônibus de lado (o veículo é redondo, na cor da linha, visto de frente)
+const ICONE_PONTO = svg(14, '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>');
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Frase do estado do ônibus em relação aos pontos (tooltip, folha e lista). */
+export function textoEstado(v: VeiculoMapa): string | null {
+  const p = v.estado_ponto ?? '';
+  switch (v.estado) {
+    case 'parado_no_ponto': return `Parado no ponto ${p}`.trim();
+    case 'chegando': return `Chegando ao ponto ${p}`.trim();
+    case 'saindo': return `Saiu do ponto ${p}`.trim();
+    case 'em_movimento': return 'Em movimento';
+    default: return null;
+  }
+}
+
+/** Ônibus perto do topo do mapa: o balão abre para baixo para não ser cortado. */
+function ajustarDica(m: L.Marker, mapa: L.Map) {
+  const dica = m.getTooltip();
+  if (!dica || !m.isTooltipOpen()) return;
+  const paraBaixo = mapa.latLngToContainerPoint(m.getLatLng()).y < 170;
+  const direcao = paraBaixo ? 'bottom' : 'top';
+  if (dica.options.direction === direcao) return;
+  dica.options.direction = direcao;
+  dica.options.offset = paraBaixo ? [0, 16] : [0, -16];
+  dica.update();
+}
 
 const reduzMovimento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -24,6 +63,10 @@ export function MapaBase({ rotulo, className, aoPronto, zoom = 14, centro = CENT
       fadeAnimation: !reduzMovimento(), markerZoomAnimation: !reduzMovimento() }).setView(centro, zoom);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapa);
     const container = mapa.getContainer();
+    // mapa afastado: pontos viram marquinhas pequenas (menos poluição); de perto mostram o ícone inteiro
+    const marcarDistancia = () => container.classList.toggle('mapa-longe', mapa.getZoom() < 15);
+    marcarDistancia();
+    mapa.on('zoomend', marcarDistancia);
     container.setAttribute('role', 'region');
     container.setAttribute('aria-label', rotulo);
     mapaRef.current = mapa;
@@ -93,20 +136,25 @@ export function useCamadaRotas(mapa: L.Map | null, linhas: Linha[], opcoes: { vi
 /** Marcadores de ponto. Interativos = focáveis (Tab) com nome acessível; Enter abre o ponto. */
 export function useCamadaPontos(mapa: L.Map | null, pontos: Ponto[], opcoes: {
   destacados?: string[]; aoSelecionar?: (p: Ponto) => void; interativo?: boolean; selecionado?: string | null; mostrarDesativados?: boolean;
+  /** ponto id → cor da linha do ônibus parado nele (anel na cor da linha em volta do ponto) */
+  paradas?: Map<string, string>;
 } = {}) {
-  const { destacados = [], aoSelecionar, interativo = true, selecionado, mostrarDesativados = false } = opcoes;
+  const { destacados = [], aoSelecionar, interativo = true, selecionado, mostrarDesativados = false, paradas } = opcoes;
   const callback = useRef(aoSelecionar);
   callback.current = aoSelecionar;
   const chave = destacados.join(',');
+  const elementos = useRef(new Map<string, HTMLElement>());
+  const chaveParadas = paradas ? [...paradas].map(([id, cor]) => `${id}=${cor}`).sort().join(',') : '';
   useEffect(() => {
     if (!mapa) return;
     const grupo = L.layerGroup().addTo(mapa);
+    elementos.current.clear();
     for (const p of pontos) {
       if (p.status !== 'operando' && !mostrarDesativados) continue;
       const ordem = destacados.indexOf(p.id);
       const destaque = ordem >= 0;
       const sel = selecionado === p.id;
-      const html = `<span class="ponto-marcador${destaque ? ' destaque' : ''}${sel ? ' selecionado' : ''}">${destaque ? ordem + 1 : ''}</span>`;
+      const html = `<span class="ponto-marcador${destaque ? ' destaque' : ''}${sel ? ' selecionado' : ''}">${destaque ? ordem + 1 : ICONE_PONTO}</span>`;
       const tamanho = destaque || sel ? 30 : 24;
       const ativo = interativo || destaque;
       const m = L.marker([p.lat, p.lon], {
@@ -115,6 +163,7 @@ export function useCamadaPontos(mapa: L.Map | null, pontos: Ponto[], opcoes: {
       }).addTo(grupo);
       const el = m.getElement();
       if (el) {
+        if (el.firstElementChild) elementos.current.set(p.id, el.firstElementChild as HTMLElement);
         if (ativo) {
           el.setAttribute('role', 'button');
           el.setAttribute('aria-label', `Ponto ${p.nome}${destaque ? `, número ${ordem + 1} da lista` : ''}. Linhas ${p.linhas_atendidas.join(', ')}.`);
@@ -131,6 +180,14 @@ export function useCamadaPontos(mapa: L.Map | null, pontos: Ponto[], opcoes: {
       grupo.remove();
     };
   }, [mapa, pontos, chave, interativo, selecionado, mostrarDesativados]); // eslint-disable-line react-hooks/exhaustive-deps
+  // depois de criar os marcadores: muda só a classe dos pontos (sem recriar a cada 2 s, o foco do teclado não se perde)
+  useEffect(() => {
+    for (const [id, el] of elementos.current) {
+      const cor = paradas?.get(id);
+      el.classList.toggle('com-onibus', !!cor);
+      if (cor) el.style.setProperty('--cor-parada', cor);
+    }
+  }, [chaveParadas, mapa, pontos, chave, interativo, selecionado, mostrarDesativados]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /**
@@ -147,6 +204,7 @@ export function useCamadaOnibus(mapa: L.Map | null, veiculos: VeiculoMapa[], opc
   callback.current = aoSelecionar;
   const veiculosRef = useRef(veiculos);
   veiculosRef.current = veiculos;
+  const { linhaPorId } = useCatalogo();
 
   useEffect(() => {
     if (!mapa) return;
@@ -156,15 +214,30 @@ export function useCamadaOnibus(mapa: L.Map | null, veiculos: VeiculoMapa[], opc
       if (!v.ao_vivo) continue;
       if (visiveis && !visiveis.has(v.linha_id)) continue;
       vistos.add(v.id);
-      const conteudo = `${v.numero}${v.acessivel ? '<span class="onibus-acess">♿</span>' : ''}`;
-      const classe = `onibus-marcador${selecionado === v.id ? ' selecionado' : ''}`;
-      const rotulo = `Ônibus ${v.id}, linha ${v.numero}, cor ${v.cor_nome}${v.acessivel ? ', acessível' : ''}. Próximo ponto: ${v.proximo_ponto ?? 'sem informação'}.`;
+      const parado = v.estado === 'parado_no_ponto';
+      const conteudo = `${ICONE_ONIBUS}${v.acessivel ? ICONE_ACESSIVEL : ''}${parado ? ICONE_PAUSA : ''}`;
+      const linha = linhaPorId.get(v.linha_id);
+      const estado = textoEstado(v);
+      // dados vêm da API (nomes cadastrados pelo gestor): escapados antes de virar HTML
+      const dica = `<strong><span class="dica-cor" style="background:${esc(v.cor)}"></span>Linha ${esc(v.numero)}</strong>`
+        + (linha ? `<span>${esc(linha.nome)}</span>` : '')
+        + `<span>Ônibus ${esc(v.id)}</span>`
+        + (estado ? `<span class="dica-estado dica-${esc(v.estado ?? '')}">${esc(estado)}</span>` : '')
+        + (v.proximo_ponto && !(v.estado === 'chegando' && v.estado_ponto_id === v.proximo_ponto_id)
+          ? `<span>Próximo ponto: ${esc(v.proximo_ponto)}</span>` : '')
+        + (v.lotacao ? `<span>${esc(textoLotacao(v.lotacao).replace(/^l/, 'L'))}${v.passageiros != null ? ` · ${v.passageiros} passageiros` : ''}</span>` : '')
+        + `<span class="dica-acess">${v.acessivel ? `${svg(13, ACESSIVEL)} Acessível (elevador ou rampa)` : 'Sem elevador ou rampa'}</span>`;
+      const classe = `onibus-marcador${selecionado === v.id ? ' selecionado' : ''}${v.estado ? ` estado-${v.estado}` : ''}`;
       let m = atuais.get(v.id);
       if (!m) {
         m = L.marker([v.lat, v.lon], {
-          icon: L.divIcon({ html: `<span class="${classe}" style="background:${v.cor}">${conteudo}</span>`, className: 'onibus-icone', iconSize: [48, 28], iconAnchor: [24, 14] }),
-          interactive: interativo, keyboard: false, zIndexOffset: 800, title: '',
+          icon: L.divIcon({ html: `<span class="${classe}" style="background:${v.cor}">${conteudo}</span>`, className: 'onibus-icone', iconSize: [30, 30], iconAnchor: [15, 15] }),
+          // interativo sempre (para o tooltip do hover); fora do Tab, como antes
+          interactive: true, keyboard: false, zIndexOffset: 800, title: '',
         }).addTo(mapa);
+        m.bindTooltip(dica, { direction: 'top', offset: [0, -16], className: 'dica-onibus', opacity: 1 });
+        const marcador = m;
+        m.on('tooltipopen', () => ajustarDica(marcador, mapa));
         const id = v.id;
         if (interativo) {
           m.on('click', () => {
@@ -175,6 +248,8 @@ export function useCamadaOnibus(mapa: L.Map | null, veiculos: VeiculoMapa[], opc
         atuais.set(v.id, m);
       } else {
         m.setLatLng([v.lat, v.lon]);
+        if (m.getTooltip()?.getContent() !== dica) m.setTooltipContent(dica);
+        ajustarDica(m, mapa);
       }
       // atualiza o conteúdo sem recriar o elemento (o foco do teclado não se perde a cada 2 s)
       const el = m.getElement();
@@ -182,11 +257,13 @@ export function useCamadaOnibus(mapa: L.Map | null, veiculos: VeiculoMapa[], opc
         const interno = el.firstElementChild as HTMLElement | null;
         if (interno) {
           if (interno.className !== classe) interno.className = classe;
-          if (interno.innerHTML !== conteudo) interno.innerHTML = conteudo;
+          if (interno.dataset.k !== conteudo) {
+            interno.innerHTML = conteudo;
+            interno.dataset.k = conteudo;
+          }
           interno.style.background = v.cor;
         }
         el.setAttribute('aria-hidden', 'true');
-        el.title = rotulo;
       }
     }
     for (const [id, m] of atuais) {
@@ -195,7 +272,25 @@ export function useCamadaOnibus(mapa: L.Map | null, veiculos: VeiculoMapa[], opc
         atuais.delete(id);
       }
     }
-  }, [mapa, veiculos, visiveis, interativo, selecionado]);
+  }, [mapa, veiculos, visiveis, interativo, selecionado, linhaPorId]);
+
+  // zoom pela roda: o deslize de 1,9 s dos ônibus brigava com a animação de zoom do Leaflet e os
+  // ícones ficavam parados até o próximo clique. Desliga o deslize no zoom e reposiciona ao terminar.
+  useEffect(() => {
+    if (!mapa) return;
+    const el = mapa.getContainer();
+    const inicio = () => el.classList.add('zoomeando');
+    const fim = () => {
+      for (const m of marcadores.current.values()) m.setLatLng(m.getLatLng());
+      requestAnimationFrame(() => el.classList.remove('zoomeando'));
+    };
+    mapa.on('zoomstart', inicio);
+    mapa.on('zoomend', fim);
+    return () => {
+      mapa.off('zoomstart', inicio);
+      mapa.off('zoomend', fim);
+    };
+  }, [mapa]);
 
   useEffect(() => () => {
     for (const m of marcadores.current.values()) m.remove();

@@ -187,8 +187,8 @@ function FormLinha({ nova, linhaId, form, setForm, linhaGestor, aoSalvar, aoExcl
       <form onSubmit={salvar} className="form-gestor">
         <div className="campos-linha">
           <div className="campo">
-            <label htmlFor="campo-numero">Número</label>
-            <input id="campo-numero" value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} disabled={!nova} required maxLength={6} inputMode="numeric" />
+            <label htmlFor="campo-numero">Nome curto ou número</label>
+            <input id="campo-numero" value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} disabled={!nova} required maxLength={12} placeholder="Ex.: Laranja ou 102" />
           </div>
           <div className="campo grow">
             <label htmlFor="campo-nome">Nome (origem – destino)</label>

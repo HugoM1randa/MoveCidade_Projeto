@@ -56,7 +56,7 @@ OSRM_TIMEOUT_S: float = _float("OSRM_TIMEOUT_S", 8.0)
 
 # --- Operação e regras -----------------------------------------------------------
 VELOCIDADE_FALLBACK_KMH: float = 18.0    # usada no ETA enquanto não há histórico do trecho
-VELOCIDADE_PLANEJADA_KMH: float = 20.0   # base da tabela de horários (programado)
+VELOCIDADE_PLANEJADA_KMH: float = 24.0   # base do horário programado; ~média do simulador (alvo 14–36 km/h), senão todo ônibus "adianta"
 PARADA_MEDIA_S: float = 25.0             # tempo médio de porta aberta (relógio da simulação)
 PARADA_MIN_S: float = 15.0
 PARADA_MAX_S: float = 35.0

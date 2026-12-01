@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from movecidade.servicos import FUSO_MATAO, horarios_programados, quadro_oficial, tipo_de_dia
+from movecidade.servicos import FUSO_MATAO, horarios_programados, quadro_oficial, tabela_horarios, tipo_de_dia
 from movecidade.seed import matao_real
 
 
@@ -45,6 +45,19 @@ def test_depois_da_ultima_saida_vai_para_o_dia_seguinte(repo):
     agora = datetime(2026, 10, 30, 19, 0, tzinfo=FUSO_MATAO)           # sexta, depois das 18:30
     h = horarios_programados(repo, linha, "centro", a_partir=agora, quantidade=1)
     assert h[0].strftime("%a %H:%M") == "Sat 06:30"
+
+
+def test_tabela_de_horarios_diz_quando_e_amanha(repo):
+    linha = repo.linha("azul-bairro-alto")
+    agora = datetime(2026, 10, 30, 18, 10, tzinfo=FUSO_MATAO)          # sexta, antes da última saída (18:30)
+    h = tabela_horarios(repo, linha, "centro", a_partir=agora)
+    assert h[0] == {"hora": "18:30", "dia": "hoje"}
+    assert h[1] == {"hora": "06:30", "dia": "amanhã"}
+
+
+def test_ponto_lista_cada_linha_uma_vez(cliente):
+    for p in cliente.get("/api/pontos").json():
+        assert len(p["linhas_atendidas"]) == len(set(p["linhas_atendidas"]))
 
 
 def test_detalhe_da_linha_traz_o_quadro(cliente):
