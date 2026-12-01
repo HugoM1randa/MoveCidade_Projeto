@@ -1060,7 +1060,10 @@ h2 { font-weight: 750; letter-spacing: -0.005em; }
 .botao.primario { background: var(--destaque); }
 .botao.primario:hover { background: var(--marca); }
 .menu-lateral a.active, .menu-lateral a.active:hover { background: var(--destaque); box-shadow: inset 3px 0 0 var(--marca-verde); }
-.menu-lateral a:hover { color: var(--destaque); }
+.menu-lateral a:not(.active):hover { color: var(--destaque); }
+/* Alertas: títulos "Alertas pendentes" e "Decisões registradas" estavam colados no bloco de baixo. */
+.alertas-grade section > h2 { margin-bottom: 10px; }
+.kpis + .nota { margin-top: 8px; }
 
 /* ==========================================================================
  * Cabeçalho (passageiro e gestor): faixa petróleo da marca em degradê, com relevo.
