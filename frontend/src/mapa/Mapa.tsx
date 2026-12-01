@@ -17,8 +17,8 @@ const ACESSIVEL = '<circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path
 const ICONE_ACESSIVEL = `<span class="onibus-acess">${svg(11, ACESSIVEL)}</span>`;
 // selo de "pausa" do ônibus parado no ponto
 const ICONE_PAUSA = `<span class="onibus-pausa">${svg(9, '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>')}</span>`;
-// ponto = placa quadrada grafite com ônibus de lado (o veículo é redondo, na cor da linha, visto de frente)
-const ICONE_PONTO = svg(14, '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>');
+// ponto = placa quadrada com um abrigo (cobertura, dois pilares e banco), poucos traços para ler em 16 px
+const ICONE_PONTO = svg(16, '<path fill="currentColor" d="M3 8V7l3-3h12l3 3v1z"/><path d="M5 8v12"/><path d="M19 8v12"/><path d="M9 15h6"/>');
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Frase do estado do ônibus em relação aos pontos (tooltip, folha e lista). */
