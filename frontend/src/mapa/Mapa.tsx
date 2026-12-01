@@ -33,15 +33,39 @@ export function textoEstado(v: VeiculoMapa): string | null {
   }
 }
 
-/** Ônibus perto do topo do mapa: o balão abre para baixo para não ser cortado. */
+/** Balão do ônibus sempre inteiro dentro do mapa: acima, abaixo ou ao lado do ícone, encostando na borda se preciso. */
 function ajustarDica(m: L.Marker, mapa: L.Map) {
   const dica = m.getTooltip();
-  if (!dica || !m.isTooltipOpen()) return;
-  const paraBaixo = mapa.latLngToContainerPoint(m.getLatLng()).y < 170;
-  const direcao = paraBaixo ? 'bottom' : 'top';
-  if (dica.options.direction === direcao) return;
+  const el = dica?.getElement();
+  if (!dica || !el || !m.isTooltipOpen()) return;
+  const FOLGA = 8, AFASTA = 22; // margem da borda; distância do centro do ícone (inclui os 6 px da seta)
+  let { x: largura, y: altura } = mapa.getSize();
+  // tela larga: o painel de detalhes cobre a direita do mapa (no celular ele cobre embaixo e o CSS esconde o balão)
+  const painel = document.querySelector('.folha')?.getBoundingClientRect();
+  const livre = painel ? painel.left - mapa.getContainer().getBoundingClientRect().left : 0;
+  if (livre > 320) largura = Math.min(largura, livre);
+  // mapa baixo (Início no celular): letra menor e balão mais largo, sem perder informação
+  el.classList.remove('compacta');
+  if (el.offsetHeight > altura - 2 * FOLGA) el.classList.add('compacta');
+  const w = el.offsetWidth, h = el.offsetHeight;
+  // ônibus parado no ponto é desenhado deslocado (mapa.css): o balão acompanha
+  const desvio = m.getElement()?.querySelector('.estado-parado_no_ponto') ? 15 : 0;
+  const p = mapa.latLngToContainerPoint(m.getLatLng()).add([desvio, -desvio]);
+  const direcao = p.y - AFASTA - h >= FOLGA ? 'top'
+    : p.y + AFASTA + h <= altura - FOLGA ? 'bottom'
+    : p.x < largura / 2 ? 'right' : 'left';
+  const esquerda = direcao === 'right' ? p.x + AFASTA : direcao === 'left' ? p.x - AFASTA - w : p.x - w / 2;
+  const topo = direcao === 'top' ? p.y - AFASTA - h : direcao === 'bottom' ? p.y + AFASTA : p.y - h / 2;
+  const prender = (v: number, max: number) => Math.max(FOLGA, Math.min(v, max - FOLGA));
+  const dx = prender(esquerda, largura - w) - esquerda;
+  const dy = prender(topo, altura - h) - topo;
+  const base = { top: [0, -16], bottom: [0, 16], right: [16, 0], left: [-16, 0] }[direcao];
+  // a seta continua apontando para o ônibus mesmo com o balão empurrado para dentro
+  const seta = (d: number, tam: number) => `${Math.max(14 - tam / 2, Math.min(-d, tam / 2 - 14))}px`;
+  el.style.setProperty('--seta-x', seta(dx, w));
+  el.style.setProperty('--seta-y', seta(dy, h));
   dica.options.direction = direcao;
-  dica.options.offset = paraBaixo ? [0, 16] : [0, -16];
+  dica.options.offset = [desvio + base[0] + dx, -desvio + base[1] + dy];
   dica.update();
 }
 
@@ -315,6 +339,14 @@ export function useCamadaOnibus(mapa: L.Map | null, veiculos: VeiculoMapa[], opc
       mapa.off('zoomstart', inicio);
       mapa.off('zoomend', fim);
     };
+  }, [mapa]);
+
+  // arrastar, aproximar ou redimensionar o mapa muda o espaço disponível para o balão aberto
+  useEffect(() => {
+    if (!mapa) return;
+    const reajustar = () => { for (const m of marcadores.current.values()) ajustarDica(m, mapa); };
+    mapa.on('move zoomend resize', reajustar);
+    return () => { mapa.off('move zoomend resize', reajustar); };
   }, [mapa]);
 
   useEffect(() => () => {

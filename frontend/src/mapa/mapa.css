@@ -74,6 +74,19 @@
 .leaflet-tooltip.dica-onibus .dica-parado_no_ponto::before { content: '❚❚ '; color: #fbbf24; font-size: 0.7em; vertical-align: 1px; }
 .leaflet-tooltip.dica-onibus .dica-chegando::before { color: #34d399; }
 .leaflet-tooltip.leaflet-tooltip-bottom.dica-onibus::before { border-top-color: transparent; border-bottom-color: #0f1f29; }
+.leaflet-tooltip.leaflet-tooltip-left.dica-onibus::before { border-top-color: transparent; border-left-color: #0f1f29; }
+.leaflet-tooltip.leaflet-tooltip-right.dica-onibus::before { border-top-color: transparent; border-right-color: #0f1f29; }
+/* nomes longos quebram linha para o balão caber em telas estreitas; seta segue o ônibus (Mapa.tsx) */
+.leaflet-container .leaflet-tooltip.dica-onibus { width: max-content; max-width: 240px; white-space: normal; }
+.leaflet-container .leaflet-tooltip.dica-onibus.compacta { max-width: 300px; padding: 6px 10px; gap: 0; font-size: 0.72rem; line-height: 1.25; }
+.leaflet-tooltip.dica-onibus.compacta strong { font-size: 0.78rem; }
+.leaflet-tooltip.leaflet-tooltip-top.dica-onibus::before,
+.leaflet-tooltip.leaflet-tooltip-bottom.dica-onibus::before { margin-left: calc(var(--seta-x, 0px) - 6px); }
+.leaflet-tooltip.leaflet-tooltip-left.dica-onibus::before,
+.leaflet-tooltip.leaflet-tooltip-right.dica-onibus::before { margin-top: calc(var(--seta-y, 0px) - 6px); }
+
+/* celular: o painel de detalhes cobre o balão e já mostra os dados do ônibus */
+@media (max-width: 899px) { .pagina-mapa:has(> .folha) .leaflet-tooltip.dica-onibus { display: none; } }
 
 /* ---- Lista "Ver em lista": estado do ônibus ---- */
 .lista-mapa .estado-onibus { font-weight: 700; }
