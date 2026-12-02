@@ -45,7 +45,7 @@ export function Login() {
         <button type="submit" className="botao primario largo" disabled={enviando}>
           <LogIn aria-hidden="true" size={20} /> Entrar
         </button>
-        <p className="nota">O usuário e a senha ficam no arquivo <code>.env</code> do servidor.</p>
+        <p className="nota">Acesso restrito à equipe da operadora e da prefeitura.</p>
         <Link to="/">Ir para o app do passageiro</Link>
       </form>
     </main>

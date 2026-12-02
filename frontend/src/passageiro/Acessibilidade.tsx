@@ -21,7 +21,7 @@ function Interruptor({ rotulo, descricao, ligado, aoMudar }: { rotulo: string; d
 }
 
 export function Acessibilidade() {
-  const titulo = usePagina('Acessibilidade');
+  const titulo = usePagina('Ajustes e acessibilidade');
   const { filtros, setFiltro, altoContraste, setAltoContraste, tamanhoTexto, setTamanhoTexto, pino, veiculoSelecionado, setVeiculoSelecionado } = usePreferencias();
   const anunciar = useAnunciar();
   const [msg, setMsg] = useState<{ texto: string; ok: boolean } | null>(null);
@@ -70,7 +70,8 @@ export function Acessibilidade() {
 
   return (
     <div className="pagina estreita">
-      <h1 ref={titulo} tabIndex={-1}>Acessibilidade</h1>
+      <h1 ref={titulo} tabIndex={-1}>Ajustes</h1>
+      <p className="nota">Acessibilidade, filtros e tamanho do texto.</p>
 
       <section className="cartao secao" aria-labelledby="t-filtros">
         <h2 id="t-filtros">Filtrar resultados</h2>

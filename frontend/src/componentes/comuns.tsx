@@ -71,7 +71,7 @@ export function EtiquetaLotacao({ lotacao, pct, passageiros, capacidade }: {
       {temContagem ? (
         <>
           <strong className="lotacao-passageiros">{passageiros}</strong>
-          <span>de {capacidade} passageiros</span>
+          <span>{passageiros! > capacidade! ? 'passageiros · lotado' : `de ${capacidade} passageiros`}</span>
           <span className="sr-only">, {textoLotacao(lotacao)}, estimativa simulada</span>
         </>
       ) : textoLotacao(lotacao)}

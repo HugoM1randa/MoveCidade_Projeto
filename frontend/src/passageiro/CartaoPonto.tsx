@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AcessibilidadePonto, BadgeLinha, BotaoFavorito, EtiquetaAcessivel, EtiquetaFonte, EtiquetaLotacao, TempoGrande } from '../componentes/comuns';
 import { usePreferencias } from '../estado/Preferencias';
 import type { PontoComChegadas, PrevisaoLinha } from '../tipos';
-import { caminhada, distancia, textoSeguinte } from '../util/formato';
+import { caminhada, distancia, tempoDeChegada, textoSeguinte } from '../util/formato';
 
 export function LinhaChegada({ l, pontoId }: { l: PrevisaoLinha; pontoId: string }) {
   const seguinte = l.fonte !== 'sem_previsao' ? textoSeguinte(l.eta_seguinte_s) : null;
@@ -19,7 +19,9 @@ export function LinhaChegada({ l, pontoId }: { l: PrevisaoLinha; pontoId: string
         </span>
         <span className="chegada-tempo">
           <span className="tempo-legenda">Chega em</span>
-          <TempoGrande segundos={l.eta_s} fonte={l.fonte} horario={l.horario} />
+          {/* key = texto mostrado: quando o tempo muda, o número remonta e toca o destaque (animacoes.css) */}
+          <TempoGrande key={l.fonte === 'sem_previsao' || l.eta_s === null ? 'sem' : tempoDeChegada(l.eta_s).principal}
+            segundos={l.eta_s} fonte={l.fonte} horario={l.horario} />
           {seguinte && <span className="seguinte">{seguinte}</span>}
         </span>
         <span className="chegada-info">

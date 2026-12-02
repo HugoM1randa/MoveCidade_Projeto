@@ -51,7 +51,7 @@ export function Alertas() {
       {carregando && !dados ? <Esqueleto /> : dados && (
         <div className="alertas-grade">
           <section aria-labelledby="t-pendentes">
-            <h2 id="t-pendentes" tabIndex={-1}>Anomalias detectadas · Kharon + Hermes ({dados.pendentes.length})</h2>
+            <h2 id="t-pendentes" tabIndex={-1}>Alertas pendentes ({dados.pendentes.length})</h2>
             {resultado && <p className="aviso-ok">{resultado}</p>}
             {dados.pendentes.length === 0 ? <p className="vazio cartao">Nenhum alerta pendente. A operação está normal.</p> : (
               <ul className="lista-alertas">
@@ -110,7 +110,7 @@ export function Alertas() {
                       {dados.decisoes.map((d) => (
                         <tr key={d.id}>
                           <td>{horaMinuto(d.decidido_em)}</td>
-                          <td>{d.linha_id ? `Linha ${d.linha_id} · ` : ''}{d.titulo}</td>
+                          <td>{linha(d.linha_id) ? `Linha ${linha(d.linha_id)!.numero} (${linha(d.linha_id)!.nome}) · ` : ''}{d.titulo}</td>
                           <td>{d.decisao === 'aceito' ? <span className="status status-operando"><Check aria-hidden="true" size={16} /> aceito</span> : <span className="status"><X aria-hidden="true" size={16} /> ignorado</span>}</td>
                           <td>{d.resultado}</td>
                         </tr>

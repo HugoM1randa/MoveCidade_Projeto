@@ -16,7 +16,6 @@ import type { Posicao } from '../util/geo';
 import { CartaoPonto, LinhaChegada } from './CartaoPonto';
 import { LinhasDeMatao } from './LinhasDeMatao';
 
-type TipoBusca = 'linhas' | 'pontos' | 'trajetos';
 
 export function Inicio() {
   const titulo = usePagina('Início');
@@ -27,7 +26,6 @@ export function Inicio() {
   const [mapa, setMapa] = useState<L.Map | null>(null);
   const [consulta, setConsulta] = useState<Posicao>(pino);
   const [termo, setTermo] = useState('');
-  const [tipo, setTipo] = useState<TipoBusca>('linhas');
   const [filtroLinhasAberto, setFiltroLinhasAberto] = useState(false);
   const [linhasSelecionadas, setLinhasSelecionadas] = useState<string[] | null>(null);
   const anunciarProxima = useRef(false);
@@ -116,7 +114,7 @@ export function Inicio() {
   function buscar(e: FormEvent) {
     e.preventDefault();
     if (!termo.trim()) return;
-    navegar(`/busca${query({ q: termo.trim(), tipo })}`);
+    navegar(`/busca${query({ q: termo.trim() })}`);
   }
 
   function alternarLinhaMapa(id: string) {
@@ -145,29 +143,13 @@ export function Inicio() {
           </div>
         </div>
         <form role="search" className="busca busca-inicio" onSubmit={buscar} aria-label="Buscar linha, ponto ou trajeto">
-          <div className="inicio-busca-cabecalho">
-            <span className="inicio-busca-icone"><Search aria-hidden="true" size={20} /></span>
-            <div>
-              <h2>Planeje sua viagem</h2>
-              <p>Busque por linha, ponto ou destino.</p>
-            </div>
-          </div>
-          <label htmlFor="campo-busca" className="sr-only">Linha, ponto ou trajeto</label>
+          <label htmlFor="campo-busca" className="inicio-busca-rotulo">Busque linha, rua ou bairro</label>
           <div className="campo-com-icone">
             <Search aria-hidden="true" size={20} />
             <input id="campo-busca" type="search" placeholder="Ex.: Azul, Centro ou São José" value={termo}
               onChange={(e) => setTermo(e.target.value)} autoComplete="off" enterKeyHint="search" />
           </div>
           <button type="submit" className="botao primario">Buscar</button>
-          <fieldset className="filtro-busca">
-            <legend className="sr-only">Buscar por</legend>
-            {(['linhas', 'pontos', 'trajetos'] as TipoBusca[]).map((t) => (
-              <label key={t} className={`chip${tipo === t ? ' ativo' : ''}`}>
-                <input type="radio" name="tipo-busca" value={t} checked={tipo === t} onChange={() => setTipo(t)} />
-                {t.charAt(0).toUpperCase() + t.slice(1)}
-              </label>
-            ))}
-          </fieldset>
         </form>
       </div>
 

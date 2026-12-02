@@ -92,8 +92,20 @@ def quadro_oficial(linha: Linha, hoje: Optional[date] = None) -> Optional[Dict[s
     return {**q, "tipo_dia_hoje": tipo_de_dia(hoje or agora_local().date())}
 
 
-def tabela_horarios(repo: Repositorio, linha: Linha, ponto_id: str) -> List[str]:
-    return [h.strftime("%H:%M") for h in horarios_programados(repo, linha, ponto_id, quantidade=8)]
+_DIAS_SEMANA = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+
+
+def tabela_horarios(repo: Repositorio, linha: Linha, ponto_id: str,
+                    a_partir: Optional[datetime] = None) -> List[Dict[str, str]]:
+    """Próximas passagens com o dia escrito: a lista pode virar a noite e pular para amanhã."""
+    hoje = (a_partir or agora_local()).date()
+
+    def dia(d: date) -> str:
+        delta = (d - hoje).days
+        return "hoje" if delta == 0 else "amanhã" if delta == 1 else _DIAS_SEMANA[d.weekday()]
+
+    return [{"hora": h.strftime("%H:%M"), "dia": dia(h.date())}
+            for h in horarios_programados(repo, linha, ponto_id, a_partir=a_partir, quantidade=8)]
 
 
 # ============================================================ previsões
@@ -166,7 +178,8 @@ def _ordenar_previsoes(previsoes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def ponto_publico(repo: Repositorio, ponto: Ponto) -> Dict[str, Any]:
-    return ponto.to_dict([l.numero for l in repo.linhas_do_ponto(ponto.id)])
+    # dois itinerários da mesma cor têm o mesmo número ("Azul"); a lista mostra cada um uma vez
+    return ponto.to_dict(list(dict.fromkeys(l.numero for l in repo.linhas_do_ponto(ponto.id))))
 
 
 def chegadas_no_ponto(repo: Repositorio, ponto: Ponto, somente_acessiveis: bool = False) -> List[Dict[str, Any]]:
@@ -301,6 +314,7 @@ def veiculos_no_mapa(repo: Repositorio) -> List[Dict[str, Any]]:
         proximo_id = None
         atual_id = None
         eta_proximo = None
+        estado, estado_ponto_id = None, None
         if ao_vivo:
             s = repo.posicao_s(v.id, linha) or 0.0
             ativos = repo.pontos_ativos_da_linha(linha)
@@ -312,7 +326,11 @@ def veiculos_no_mapa(repo: Repositorio) -> List[Dict[str, Any]]:
             atual_id = linha.pontos[passados[-1]] if passados else None
             eta_proximo = round(para_relogio_usuario(
                 eta_simulacao(linha, repo.historico, ativos, s, tel.is_at_stop, linha.s_pontos[alvo])))
+            ultimo_s = linha.s_pontos[passados[-1]] if passados else None
+            estado, estado_ponto_id = estado_no_trajeto(
+                s, tel.is_at_stop, ultimo_s, atual_id, (linha.s_pontos[alvo] - s) % linha.comprimento, proximo_id)
         proximo = repo.ponto(proximo_id) if proximo_id else None
+        ponto_estado = repo.ponto(estado_ponto_id) if estado_ponto_id else None
         saida.append({
             "id": v.id, "linha_id": linha.id, "numero": linha.numero, "cor": linha.cor, "cor_nome": linha.cor_nome,
             "lat": tel.latitude, "lon": tel.longitude, "ao_vivo": ao_vivo, "acessivel": v.acessivel,
@@ -323,8 +341,28 @@ def veiculos_no_mapa(repo: Repositorio) -> List[Dict[str, Any]]:
             "proximo_ponto": proximo.nome if proximo else None, "proximo_ponto_id": proximo_id,
             "ponto_atual_id": atual_id,
             "eta_proximo_s": eta_proximo,
+            "estado": estado, "estado_ponto_id": estado_ponto_id,
+            "estado_ponto": ponto_estado.nome if ponto_estado else None,
         })
     return saida
+
+
+CHEGANDO_M = 150   # a menos disso do próximo ponto: "chegando"
+SAINDO_M = 80      # até isso depois do último ponto: "saiu do ponto"
+
+
+def estado_no_trajeto(s: float, parado: bool, ultimo_s: Optional[float], ultimo_id: Optional[str],
+                      dist_proximo: float, proximo_id: Optional[str]) -> tuple:
+    """Estado do ônibus em relação aos pontos: (parado_no_ponto|chegando|saindo|em_movimento, id do ponto)."""
+    if parado and ultimo_id and ultimo_s is not None and abs(s - ultimo_s) <= 15:
+        return "parado_no_ponto", ultimo_id
+    if ultimo_id and ultimo_s is not None and s < ultimo_s:   # a menos de 15 m, ainda antes do ponto
+        return "chegando", ultimo_id
+    if proximo_id and dist_proximo <= CHEGANDO_M:
+        return "chegando", proximo_id
+    if ultimo_id and ultimo_s is not None and 0 <= s - ultimo_s <= SAINDO_M:
+        return "saindo", ultimo_id
+    return "em_movimento", None
 
 
 # ============================================================ busca

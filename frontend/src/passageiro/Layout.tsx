@@ -1,4 +1,4 @@
-import { Accessibility, BusFront, History, House, Map as MapIcon, WifiOff } from 'lucide-react';
+import { BusFront, History, House, Map as MapIcon, Settings, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { BannerViagem } from './BannerViagem';
@@ -23,16 +23,37 @@ const ITENS = [
   { para: '/linhas', rotulo: 'Linhas', Icone: BusFront },
   { para: '/mapa', rotulo: 'Mapa', Icone: MapIcon },
   { para: '/historico', rotulo: 'Histórico', Icone: History },
-  { para: '/acessibilidade', rotulo: 'Acessibilidade', Icone: Accessibility },
+  { para: '/acessibilidade', rotulo: 'Ajustes', Icone: Settings },
 ];
+
+/** Celular: quem rola é o <main>. Rolando para baixo o topo (só a logo) some; para cima, volta. */
+function useTopoOculto(pathname: string) {
+  const [oculto, setOculto] = useState(false);
+  useEffect(() => {
+    const main = document.getElementById('conteudo');
+    if (!main) return;
+    let ultimo = main.scrollTop;
+    const aoRolar = () => {
+      const y = main.scrollTop;
+      if (Math.abs(y - ultimo) < 8) return; // ignora tremidas do dedo
+      setOculto(y > 72 && y > ultimo);
+      ultimo = y;
+    };
+    main.addEventListener('scroll', aoRolar, { passive: true });
+    return () => main.removeEventListener('scroll', aoRolar);
+  }, []);
+  useEffect(() => setOculto(false), [pathname]);
+  return oculto;
+}
 
 export function LayoutPassageiro() {
   const online = useOnline();
   const local = useLocation();
+  const topoOculto = useTopoOculto(local.pathname);
   return (
     <div className="app-passageiro">
       <a className="pular" href="#conteudo">Pular para o conteúdo</a>
-      <header className="topo">
+      <header className={`topo${topoOculto ? ' oculto' : ''}`}>
         <Link to="/" className="marca" aria-label="MoveCidade, início">
           <img className="logo" src="/logotipo.jpeg" alt="" width={168} height={64} />
         </Link>

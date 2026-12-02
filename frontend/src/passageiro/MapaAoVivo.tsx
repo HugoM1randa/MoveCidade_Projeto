@@ -8,7 +8,7 @@ import { useAnunciar } from '../estado/Anunciador';
 import { useCatalogo } from '../estado/Catalogo';
 import { usePreferencias } from '../estado/Preferencias';
 import { usePolling } from '../estado/usePolling';
-import { MapaBase, useCamadaOnibus, useCamadaPontos, useCamadaRotas, usePino } from '../mapa/Mapa';
+import { MapaBase, textoEstado, useCamadaOnibus, useCamadaPontos, useCamadaRotas, usePino } from '../mapa/Mapa';
 import type { Linha, Ponto, PontoComChegadas, VeiculoMapa } from '../tipos';
 import { caminhada, distancia, nomePadrao, tracoDoPadrao, trajetoCurto } from '../util/formato';
 import { haversine } from '../util/geo';
@@ -39,7 +39,10 @@ export function MapaAoVivo() {
   const visiveis = useMemo(() => new Set(linhas.map((l) => l.id).filter((id) => !ocultas.has(id))), [linhas, ocultas]);
 
   useCamadaRotas(mapa, linhas, { visiveis, destaque: linhaFoco });
-  useCamadaPontos(mapa, pontos, { interativo: true, selecionado: pontoSel, aoSelecionar: (p) => abrirPonto(p.id, false) });
+  // pontos com ônibus parado ganham um anel na cor da linha
+  const paradas = new Map(veiculos.filter((v) => v.ao_vivo && v.estado === 'parado_no_ponto' && v.estado_ponto_id && visiveis.has(v.linha_id))
+    .map((v) => [v.estado_ponto_id!, v.cor]));
+  useCamadaPontos(mapa, pontos, { interativo: true, selecionado: pontoSel, paradas, aoSelecionar: (p) => abrirPonto(p.id, false) });
   useCamadaOnibus(mapa, veiculos, { visiveis, interativo: true, selecionado: veiculoSel, aoSelecionar: (v) => abrirVeiculo(v.id) });
   usePino(mapa, pino, setPino, () => {}, false);
 
@@ -150,9 +153,10 @@ export function MapaAoVivo() {
         </div>
       </div>
 
+      <div className={`mapa-area${modoLista ? ' com-lista' : ''}`}>
       {legendaAberta && (
-        <fieldset id="legenda-linhas" className="legenda">
-          <legend>Mostrar ou ocultar linhas no mapa</legend>
+        <fieldset id="legenda-linhas" className="legenda legenda-flutuante">
+          <legend>Linhas no mapa</legend>
           {linhas.map((l) => (
             <label key={l.id} className="legenda-item">
               <input type="checkbox" checked={!ocultas.has(l.id)} onChange={() => alternarLinha(l.id)} />
@@ -161,13 +165,11 @@ export function MapaAoVivo() {
                 <line x1="2" y1="6" x2="42" y2="6" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
                 <line x1="2" y1="6" x2="42" y2="6" stroke={l.cor} strokeWidth="4" strokeLinecap="round" strokeDasharray={tracoDoPadrao(l.padrao)} />
               </svg>
-              <span>{trajetoCurto(l.nome)} <span className="nota">· traço {nomePadrao(l.padrao)}</span></span>
+              <span className="legenda-trajeto">{trajetoCurto(l.nome)} <span className="sr-only">· traço {nomePadrao(l.padrao)}</span></span>
             </label>
           ))}
         </fieldset>
       )}
-
-      <div className={`mapa-area${modoLista ? ' com-lista' : ''}`}>
         <MapaBase rotulo="Mapa em tempo real com as linhas, os pontos e os ônibus de Matão" className="mapa-cheio" aoPronto={setMapa} zoom={14} />
         {modoLista && <ListaOnibus veiculos={veiculos.filter((v) => visiveis.has(v.linha_id))} aoMostrar={(v) => { abrirVeiculo(v.id); mapa?.setView([v.lat, v.lon], 16); }} />}
       </div>
@@ -190,6 +192,7 @@ function ListaOnibus({ veiculos, aoMostrar }: { veiculos: VeiculoMapa[]; aoMostr
               <p className="favorito-titulo">
                 <BadgeLinha numero={v.numero} cor={v.cor} corNome={v.cor_nome} nome={`ônibus ${v.id}`} /> Ônibus {v.id}
               </p>
+              {textoEstado(v) && <p className="estado-onibus">{textoEstado(v)}</p>}
               <p>Próximo ponto: <strong>{v.proximo_ponto}</strong> · <TempoGrande segundos={v.eta_proximo_s} fonte="ao_vivo" /></p>
               <div className="chegada-info">
                 <EtiquetaLotacao lotacao={v.lotacao} passageiros={v.passageiros} capacidade={v.capacidade} />
@@ -273,7 +276,7 @@ function FolhaVeiculo({ veiculo, id, aoFechar }: { veiculo: VeiculoMapa | null; 
             <Bus aria-hidden="true" size={20} /> Ônibus {veiculo.id}
           </h2>
           <p>
-            {veiculo.no_ponto ? 'Parado no ponto. ' : ''}Próximo ponto: <strong>{veiculo.proximo_ponto}</strong> ·{' '}
+            {textoEstado(veiculo) ? `${textoEstado(veiculo)}. ` : ''}Próximo ponto: <strong>{veiculo.proximo_ponto}</strong> ·{' '}
             <TempoGrande segundos={veiculo.eta_proximo_s} fonte="ao_vivo" />
           </p>
           <div className="chegada-info">

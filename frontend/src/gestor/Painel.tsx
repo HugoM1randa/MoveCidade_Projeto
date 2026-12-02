@@ -105,16 +105,19 @@ export function PainelGestor() {
               <h2 id="t-hermes"><Megaphone aria-hidden="true" size={20} /> Hermes · avisos</h2>
               {painel.avisos.length === 0 ? <p className="vazio">Nenhum aviso pendente agora.</p> : (
                 <ul className="avisos">
-                  {painel.avisos.map((a) => (
+                  {painel.avisos.map((a) => {
+                    const l = linhas.find((x) => x.id === a.linha_id);
+                    return (
                     <li key={a.id}>
-                      <BadgeLinha numero={a.linha_id} cor={linhas.find((l) => l.id === a.linha_id)?.cor ?? '#374151'}
-                        corNome={linhas.find((l) => l.id === a.linha_id)?.cor_nome ?? ''} nome={linhas.find((l) => l.id === a.linha_id)?.nome ?? ''} />
+                      <BadgeLinha numero={l?.numero ?? '—'} cor={l?.cor ?? '#374151'} corNome={l?.cor_nome ?? ''} nome={l?.nome ?? ''} />
                       <div>
+                        {l && <p className="nota">{l.nome}</p>}
                         <p className="aviso-titulo">{a.titulo}</p>
                         <p>Sugestão: {a.sugestao}</p>
                       </div>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
               <Link to="/gestor/alertas" className="botao secundario">Ver todos os alertas ({painel.alertas_pendentes})</Link>

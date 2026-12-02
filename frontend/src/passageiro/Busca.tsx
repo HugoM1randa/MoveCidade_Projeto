@@ -71,7 +71,7 @@ export function Busca() {
       ) : (
         <>
           <p className="contagem" role="status">
-            {total === 0 ? `Nada encontrado para “${q}”. Tente outro nome ou número.` : `${total} resultado${total > 1 ? 's' : ''} para “${q}”`}
+            {total === 0 ? `Nada encontrado para “${q}”. Tente a cor da linha (Azul, Verde, Vermelha), o nome de uma rua ou de um bairro, como São José.` : `${total} resultado${total > 1 ? 's' : ''} para “${q}”`}
           </p>
           {!!dados?.linhas.length && (
             <section aria-labelledby="res-linhas" className="secao">

@@ -68,7 +68,7 @@ test('passageiro: mapa, busca, acessibilidade e histórico sem violações', asy
   await expect(page).toHaveTitle(/Mapa em tempo real/);
   await expect(page.locator('.onibus-icone').first()).toBeAttached();
   await page.getByRole('button', { name: 'Linhas', exact: true }).click();
-  await expect(page.getByRole('group', { name: /Mostrar ou ocultar linhas/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: /Linhas no mapa/ })).toBeVisible();
   await checarAxe(page, 'Mapa');
 
   await page.goto('/busca?q=azul&tipo=todos');
