@@ -9,8 +9,10 @@ sempre enxergam um traçado consistente.
 from __future__ import annotations
 
 import dataclasses
+import math
 import threading
 import time
+import zlib
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -70,6 +72,11 @@ class Repositorio:
         self._simuladores: Dict[str, CentralTelemetria] = {}
         self._viagens: Dict[str, Dict[str, Any]] = {}
         self._desvio: Dict[str, float] = {}
+        # modo sob demanda (serverless): passo atual de cada ônibus na grade fixa a partir da âncora
+        self._avanco_lock = threading.Lock()
+        self._ancora: Optional[float] = None
+        self._passo_sim: Dict[str, int] = {}
+        self._falha_ate: Dict[str, int] = {}
         self.historico = HistoricoTrechos()
         self.indicadores = Indicadores()
         self.alertas = GestorAlertas()
@@ -198,14 +205,22 @@ class Repositorio:
         """Distribui os ônibus de cada linha ao longo da volta e aquece o histórico de velocidade."""
         if not config.SIMULADOR_ATIVO:
             return
+        if config.SIMULADOR_SOB_DEMANDA and self._ancora is None:
+            # âncora = início da hora atual: instâncias que sobem na mesma hora calculam a mesma frota
+            self._ancora = math.floor(time.time() / 3600.0) * 3600.0
         for linha in self.linhas():
             frota = [v for v in self.veiculos(linha.id) if v.ativo]
             for i, veiculo in enumerate(frota):
                 s0 = linha.comprimento * i / max(1, len(frota))
-                self._iniciar_simulador(veiculo, s0, aquecer_s)
+                if config.SIMULADOR_SOB_DEMANDA:
+                    semente = zlib.crc32(f"{veiculo.id}:{int(self._ancora or 0)}".encode())
+                    self._iniciar_simulador(veiculo, s0, aquecer_s, semente=semente, passo_inicial=0)
+                else:
+                    self._iniciar_simulador(veiculo, s0, aquecer_s)
 
-    def _iniciar_simulador(self, veiculo: Veiculo, s_inicial: float, aquecer_s: float = 0.0) -> None:
-        sim = CentralTelemetria(veiculo, self, s_inicial=s_inicial)
+    def _iniciar_simulador(self, veiculo: Veiculo, s_inicial: float, aquecer_s: float = 0.0,
+                           semente: Optional[int] = None, passo_inicial: Optional[int] = None) -> None:
+        sim = CentralTelemetria(veiculo, self, s_inicial=s_inicial, semente=semente)
         # aquecimento silencioso: preenche a velocidade média histórica dos trechos
         passos = int(aquecer_s / 5.0)
         for _ in range(passos):
@@ -215,11 +230,64 @@ class Repositorio:
             self._simuladores[veiculo.id] = sim
         if antigo:
             antigo.encerrar()
+        if config.SIMULADOR_SOB_DEMANDA:
+            with self._lock:
+                self._passo_sim[veiculo.id] = self._passo_alvo() if passo_inicial is None else passo_inicial
+                self._falha_ate.pop(veiculo.id, None)
+            return
         sim.start()
+
+    def _passo_alvo(self) -> int:
+        """Índice, na grade fixa do modo sob demanda, correspondente ao instante atual."""
+        if self._ancora is None:
+            self._ancora = time.time()
+        decorrido_sim = max(0.0, time.time() - self._ancora) * config.FATOR_TEMPO
+        return int(decorrido_sim // config.PASSO_SOB_DEMANDA_S)
+
+    def avancar_simulacao(self) -> None:
+        """Modo sob demanda: leva todos os ônibus até o instante atual e publica a telemetria.
+
+        Chamado a cada requisição à API. Usa o mesmo `passo()` e o mesmo caminho de ingestão das
+        threads; só o "relógio" muda (grade fixa ancorada no horário em vez de um laço com sleep).
+        """
+        if not (config.SIMULADOR_ATIVO and config.SIMULADOR_SOB_DEMANDA):
+            return
+        from .simulador.central import TAXA_FALHA_GPS_POR_S_REAL, probabilidade
+
+        dt = config.PASSO_SOB_DEMANDA_S
+        dt_real = dt / config.FATOR_TEMPO
+        ingerir_ultimos = max(1, int(config.INGERIR_ULTIMOS_S / dt_real))
+        recuperar_max = max(1, int(config.RECUPERAR_MAX_S / dt_real))
+        with self._avanco_lock:
+            alvo = self._passo_alvo()
+            with self._lock:
+                frota = [(vid, sim, self._passo_sim.get(vid, alvo)) for vid, sim in self._simuladores.items()]
+            for vid, sim, atual in frota:
+                if alvo - atual > recuperar_max:
+                    atual = alvo - recuperar_max
+                for k in range(atual + 1, alvo + 1):
+                    pacote = sim.passo(dt)
+                    falha_ate = self._falha_ate.get(vid, -1)
+                    if (config.FALHA_GPS_ATIVA and k >= falha_ate
+                            and sim._rng.random() < probabilidade(TAXA_FALHA_GPS_POR_S_REAL, dt_real)):
+                        falha_ate = k + int(sim._rng.uniform(15.0, 25.0) / dt_real)
+                        self._falha_ate[vid] = falha_ate
+                    if pacote is None or k < falha_ate:
+                        continue
+                    if alvo - k < ingerir_ultimos:
+                        try:
+                            self.ingerir(pacote)
+                        except Exception:  # mesma regra da central embarcada: nunca derruba a API
+                            pass
+                with self._lock:
+                    if vid in self._simuladores:
+                        self._passo_sim[vid] = alvo
 
     def _parar_simulador(self, veiculo_id: str) -> None:
         with self._lock:
             sim = self._simuladores.pop(veiculo_id, None)
+            self._passo_sim.pop(veiculo_id, None)
+            self._falha_ate.pop(veiculo_id, None)
             self._telemetria.pop(veiculo_id, None)
             self._recebido_em.pop(veiculo_id, None)
         if sim:

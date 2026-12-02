@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from . import config
 from .api import auth, gestor, iot, publico
@@ -53,6 +54,14 @@ def criar_app(repo: Optional[Repositorio] = None, iniciar_simulador: bool = True
 
     app = FastAPI(title="MoveCidade API", version="2.0", lifespan=ciclo_de_vida)
     app.state.repo = repo
+
+    if config.SIMULADOR_SOB_DEMANDA:
+        @app.middleware("http")
+        async def _avancar_simulacao(request: Request, call_next):
+            # serverless: sem threads contínuas, a frota anda até "agora" antes de cada resposta da API
+            if request.url.path.startswith("/api/") and app.state.repo is not None:
+                await run_in_threadpool(app.state.repo.avancar_simulacao)
+            return await call_next(request)
 
     @app.exception_handler(ErroNegocio)
     async def _erro_negocio(_: Request, exc: ErroNegocio) -> JSONResponse:

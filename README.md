@@ -47,6 +47,12 @@ Para usar a versão compilada (PWA com modo offline) servida pela própria API e
 npm start
 ```
 
+### Deploy na Vercel
+
+O front vai como site estático e a API roda como função serverless (`api/index.py`). Na Vercel não existe processo contínuo, então as threads do simulador não funcionam. Por isso o deploy liga o **simulador sob demanda** (`SIMULADOR_SOB_DEMANDA=1`): cada requisição à API avança a frota até o horário atual usando o mesmo `passo()` das threads, numa grade fixa ancorada no início da hora e com semente determinística. Duas instâncias que sobem na mesma hora mostram os ônibus na mesma posição.
+
+Limitações conhecidas do deploy serverless: o banco fica em `/tmp` (edições do gestor não são permanentes e podem não aparecer em outra instância) e ações do gestor sobre um ônibus (segurar, reforço) valem só na instância que recebeu o pedido.
+
 ## Testes
 
 ```bash
