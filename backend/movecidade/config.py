@@ -44,6 +44,13 @@ def _bool(nome: str, padrao: bool) -> bool:
 # ao usuário é convertido para o relógio dele (segundos de simulação ÷ FATOR_TEMPO).
 FATOR_TEMPO: float = max(0.25, _float("FATOR_TEMPO", 2.0))
 SIMULADOR_ATIVO: bool = _bool("SIMULADOR_ATIVO", True)
+# Serverless (Vercel): não há processo contínuo para as threads. Com SIMULADOR_SOB_DEMANDA=1 os
+# ônibus não rodam em thread — cada requisição à API avança a simulação até o horário atual, num
+# passo fixo e com semente determinística (mesma âncora → mesma posição em qualquer instância).
+SIMULADOR_SOB_DEMANDA: bool = _bool("SIMULADOR_SOB_DEMANDA", False)
+PASSO_SOB_DEMANDA_S: float = 2.0         # passo fixo da simulação no modo sob demanda (segundos de simulação)
+INGERIR_ULTIMOS_S: float = 30.0          # ao recuperar um atraso, publica só os pacotes deste final (relógio real)
+RECUPERAR_MAX_S: float = 3 * 3600.0      # instância ociosa por mais que isso: pula em vez de simular tudo
 INTERVALO_MIN_S: float = 1.5            # janela de envio de telemetria (relógio real)
 INTERVALO_MAX_S: float = 2.0
 FALHA_GPS_ATIVA: bool = _bool("SIM_FALHA_GPS", True)
